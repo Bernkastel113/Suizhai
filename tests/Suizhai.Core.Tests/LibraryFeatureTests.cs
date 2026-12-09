@@ -69,8 +69,9 @@ public class LibraryFeatureTests
         Assert.Equal(CategoryStore.InboxId, t.Excerpts.Get(c)!.CategoryId);
 
         Assert.Equal(2, t.Excerpts.AddTagsMany([a, b], ["新", "旧", " "]));
-        Assert.Equal(["旧", "新"], t.Excerpts.Get(a)!.Tags.Order());
-        Assert.Equal(["旧", "新"], t.Excerpts.Get(b)!.Tags.Order());
+        var expectedTags = new[] { "旧", "新" }.Order(StringComparer.Ordinal).ToArray();
+        Assert.Equal(expectedTags, t.Excerpts.Get(a)!.Tags.Order(StringComparer.Ordinal));
+        Assert.Equal(expectedTags, t.Excerpts.Get(b)!.Tags.Order(StringComparer.Ordinal));
         // 标签也进了搜索索引
         Assert.Equal(2, t.Search("新").Count);
 

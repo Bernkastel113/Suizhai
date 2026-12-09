@@ -120,7 +120,7 @@ public class M3StorageTests
         var kept = t.Excerpts.Get(a)!;
         Assert.Equal("第一段\n\n第二段\n\n第三段", kept.Body);
         Assert.Equal("备注一\n备注三", kept.Note);
-        Assert.Equal(["甲", "乙"], kept.Tags.Order());
+        Assert.Equal(new[] { "甲", "乙" }.Order(StringComparer.Ordinal), kept.Tags.Order(StringComparer.Ordinal));
         Assert.True(kept.IsStarred);
         Assert.NotNull(t.Excerpts.Get(b)!.DeletedAt);
         Assert.NotNull(t.Excerpts.Get(c)!.DeletedAt);
