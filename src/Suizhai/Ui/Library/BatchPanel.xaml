@@ -1,0 +1,136 @@
+<UserControl x:Class="Suizhai.Ui.BatchPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:Suizhai.Ui">
+    <!-- 多选时右侧的批量整理（DataContext 是 BatchViewModel） -->
+    <UserControl.Resources>
+        <Style x:Key="BatchLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource InkSecondaryBrush}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Background="{DynamicResource PageBrush}">
+        <StackPanel Margin="36,24,36,28" MaxWidth="520" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE762;" FontSize="18" Foreground="{DynamicResource BrandBrush}"
+                           Margin="0,2,10,0" />
+                <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" />
+            </StackPanel>
+            <TextBlock Foreground="{DynamicResource MutedBrush}" FontSize="12.5" Margin="0,6,0,16" TextWrapping="Wrap"
+                       Text="按住 Ctrl 点选，或按住 Shift 选一段；Ctrl+A 全选，Esc 取消选择。" />
+
+            <StackPanel Visibility="{Binding InTrash, Converter={StaticResource BoolToVis}, ConverterParameter=not}">
+                <Border Background="{DynamicResource CanvasBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                        CornerRadius="12" Padding="18,16" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="移动到分类" Style="{StaticResource BatchLabel}" />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="移动" Style="{StaticResource SoftAccentButton}" Margin="8,0,0,0" MinWidth="72" Command="{Binding MoveCommand}" />
+                            <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" DisplayMemberPath="DisplayName"
+                                      HorizontalAlignment="Stretch" />
+                        </DockPanel>
+
+                        <TextBlock Text="添加标签（保留原有标签）" Style="{StaticResource BatchLabel}" Margin="0,16,0,6" />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="添加" Style="{StaticResource SoftAccentButton}" Margin="8,0,0,0" MinWidth="72" Command="{Binding AddTagsCommand}" />
+                            <ui:TagInput x:Name="TagsBox" Text="{Binding TagsText}" Placeholder="打字后回车变成标签，再按回车添加">
+                                <ui:TagInput.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding AddTagsCommand}" />
+                                </ui:TagInput.InputBindings>
+                            </ui:TagInput>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="{DynamicResource CanvasBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                        CornerRadius="12" Padding="18,16" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="标记与整理" Style="{StaticResource BatchLabel}" />
+                        <WrapPanel Margin="0,2,0,12">
+                            <Button Command="{Binding StarCommand}" Margin="0,0,8,6">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE735;" FontSize="12" Margin="0,1,6,0"
+                                               Foreground="{DynamicResource MarkerBrush}" />
+                                    <TextBlock Text="加星标" />
+                                </StackPanel>
+                            </Button>
+                            <Button Content="取消星标" Margin="0,0,8,6" Command="{Binding UnstarCommand}" />
+                            <Button Command="{Binding AddToReviewCommand}" Margin="0,0,8,6">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE81C;" FontSize="12" Margin="0,1,6,0"
+                                               Foreground="{DynamicResource BrandBrush}" />
+                                    <TextBlock Text="加入回顾" />
+                                </StackPanel>
+                            </Button>
+                            <Button Content="移出回顾" Margin="0,0,8,6" Command="{Binding RemoveFromReviewCommand}" />
+                        </WrapPanel>
+
+                        <TextBlock Text="颜色标签（Ctrl+1 ~ Ctrl+5，Ctrl+0 去掉）" Style="{StaticResource BatchLabel}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                            <StackPanel.Resources>
+                                <Style x:Key="SwatchButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+                                    <Setter Property="Width" Value="32" />
+                                    <Setter Property="Height" Value="32" />
+                                    <Setter Property="Margin" Value="0,0,4,0" />
+                                    <Setter Property="Command" Value="{Binding SetColorCommand}" />
+                                </Style>
+                            </StackPanel.Resources>
+                            <Button Style="{StaticResource SwatchButton}" CommandParameter="1" ToolTip="红色">
+                                <Ellipse Width="14" Height="14" Fill="{DynamicResource Label1Brush}" />
+                            </Button>
+                            <Button Style="{StaticResource SwatchButton}" CommandParameter="2" ToolTip="橙色">
+                                <Ellipse Width="14" Height="14" Fill="{DynamicResource Label2Brush}" />
+                            </Button>
+                            <Button Style="{StaticResource SwatchButton}" CommandParameter="3" ToolTip="黄色">
+                                <Ellipse Width="14" Height="14" Fill="{DynamicResource Label3Brush}" />
+                            </Button>
+                            <Button Style="{StaticResource SwatchButton}" CommandParameter="4" ToolTip="绿色">
+                                <Ellipse Width="14" Height="14" Fill="{DynamicResource Label4Brush}" />
+                            </Button>
+                            <Button Style="{StaticResource SwatchButton}" CommandParameter="5" ToolTip="蓝色">
+                                <Ellipse Width="14" Height="14" Fill="{DynamicResource Label5Brush}" />
+                            </Button>
+                            <Button Style="{StaticResource SwatchButton}" CommandParameter="0" ToolTip="去掉颜色标签">
+                                <Ellipse Width="14" Height="14" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.3" />
+                            </Button>
+                        </StackPanel>
+
+                        <WrapPanel>
+                            <Button Style="{StaticResource SoftAccentButton}" Content="+ 加入素材清单" Margin="0,0,8,0"
+                                    Command="{Binding AddToMaterialListCommand}" />
+                            <Button Command="{Binding MergeCommand}"
+                                    ToolTip="按保存时间排好，正文之间空一行，备注和标签合在一起；保留最早那条，其余的移到回收站（可以撤销）">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE8C8;" FontSize="12" Margin="0,1,6,0" />
+                                    <TextBlock Text="合并为一条" />
+                                </StackPanel>
+                            </Button>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <Button HorizontalAlignment="Left" Command="{Binding TrashCommand}" Foreground="{DynamicResource ErrorInkBrush}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE74D;" FontSize="13" Margin="0,1,8,0" />
+                        <TextBlock Text="{Binding TrashText}" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Margin="0,22,0,0"
+                        Visibility="{Binding InTrash, Converter={StaticResource BoolToVis}}">
+                <Button Style="{StaticResource PrimaryButton}" Command="{Binding RestoreCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE7A7;" FontSize="12" Margin="0,1,6,0" />
+                        <TextBlock Text="全部恢复" />
+                    </StackPanel>
+                </Button>
+                <Button Content="彻底删除" Margin="8,0,0,0" Foreground="{DynamicResource ErrorInkBrush}" Command="{Binding PurgeCommand}" />
+            </StackPanel>
+
+            <TextBlock Text="{Binding Status}" Style="{StaticResource StatusText}" Margin="0,18,0,0" FontSize="13" TextWrapping="Wrap" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

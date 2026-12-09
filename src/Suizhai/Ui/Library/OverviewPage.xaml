@@ -1,0 +1,359 @@
+<UserControl x:Class="Suizhai.Ui.OverviewPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:Suizhai.Ui">
+    <!-- 概览工作台（方案 2 布局 + 方案 1 暖纸松青）：4 联轻 KPI + 环形回顾 + 交互热力图 + 占比条分布 -->
+    <UserControl.Resources>
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ElevatedLineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="18,15" />
+        </Style>
+        <Style x:Key="KpiCard" TargetType="Border" BasedOn="{StaticResource Card}">
+            <Setter Property="Padding" Value="16,13" />
+        </Style>
+        <Style x:Key="CardTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+        </Style>
+        <Style x:Key="ClickCard" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="9" Padding="12,10">
+                            <ContentPresenter HorizontalAlignment="Stretch" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PressedBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="BarRowButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Margin" Value="0,0,0,7" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{DynamicResource CanvasBrush}" BorderBrush="Transparent" BorderThickness="1"
+                                CornerRadius="8" ClipToBounds="True">
+                            <ContentPresenter HorizontalAlignment="Stretch" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ControlLineBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="{DynamicResource CanvasBrush}">
+        <StackPanel Margin="34,18,34,26" MaxWidth="1040" HorizontalAlignment="Stretch">
+            <!-- 标题栏 -->
+            <StackPanel Margin="0,0,0,14">
+                <TextBlock Text="工作台概览" FontSize="21" FontWeight="SemiBold" />
+                <TextBlock FontSize="12.5" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0">
+                    <Run Text="{Binding Greeting, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding DateText, Mode=OneWay}" />
+                </TextBlock>
+            </StackPanel>
+
+            <!-- 空库欢迎卡片 -->
+            <Border Style="{StaticResource Card}" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock Text="欢迎使用随摘" FontSize="17" FontWeight="SemiBold" />
+                    <TextBlock TextWrapping="Wrap" LineHeight="23" Margin="0,8,0,0" Foreground="{DynamicResource InkSecondaryBrush}"
+                               Text="在任意软件里选中文字，点划词工具条上的“保存”，或者按快捷键，摘下来的内容就会出现在这里。存得多了，这一页会展示你的回顾进度、近期趋势、摘录热力图与高频来源。" />
+                    <Button Content="写一条备忘" HorizontalAlignment="Left" Margin="0,16,0,0" Style="{StaticResource PrimaryButton}"
+                            Command="{Binding NewMemoCommand}" />
+                </StackPanel>
+            </Border>
+
+            <StackPanel Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}, ConverterParameter=not}">
+                <!-- 顶部 4 联轻 KPI（中等字重数字 + 7 日迷你趋势图） -->
+                <UniformGrid Columns="4" Margin="-6,0,-6,12">
+                    <Border Style="{StaticResource KpiCard}" Margin="6,0">
+                        <DockPanel>
+                            <ui:MiniSparkline DockPanel.Dock="Right" Width="76" Height="30" VerticalAlignment="Center"
+                                              Values="{Binding CumulativeTrend}" Mode="Line" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding TotalCountText}" FontSize="23" FontWeight="Medium" Typography.NumeralAlignment="Tabular" />
+                                <TextBlock Text="累计摘录" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource KpiCard}" Margin="6,0">
+                        <DockPanel>
+                            <ui:MiniSparkline DockPanel.Dock="Right" Width="76" Height="30" VerticalAlignment="Center"
+                                              Values="{Binding WeekDailyCounts}" Mode="Bars" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding WeekAddedText}" FontSize="23" FontWeight="Medium"
+                                           Foreground="{DynamicResource BrandBrush}" Typography.NumeralAlignment="Tabular" />
+                                <TextBlock Text="近 7 日新增" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource KpiCard}" Margin="6,0">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Right" Background="{DynamicResource BrandSoftBrush}" CornerRadius="9"
+                                    Padding="9,3" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding BilingualShareText}" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource InfoInkBrush}" Typography.NumeralAlignment="Tabular" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding BilingualCountText}" FontSize="23" FontWeight="Medium" Typography.NumeralAlignment="Tabular" />
+                                <TextBlock Text="双语对照" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource KpiCard}" Margin="6,0">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding TopSourceHint}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                                       VerticalAlignment="Center" MaxWidth="148" TextTrimming="CharacterEllipsis" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding ActiveSourcesText}" FontSize="23" FontWeight="Medium" Typography.NumeralAlignment="Tabular" />
+                                <TextBlock Text="活跃来源" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- 中部两栏：左侧环形回顾进度（状态与唯一主按钮闭环） + 右侧交互摘录热力图 -->
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.15*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="1.85*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource Card}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding ReviewRatioBadge}" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource BrandBrush}" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                                <TextBlock Text="间隔回顾进度" Style="{StaticResource CardTitle}" />
+                            </DockPanel>
+                            <DockPanel VerticalAlignment="Center">
+                                <ui:ReviewRingControl DockPanel.Dock="Left" Width="74" Height="74" Margin="0,0,16,0" VerticalAlignment="Center"
+                                                      Progress="{Binding ReviewProgress}" CenterText="{Binding ReviewProgressText}" />
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding ReviewTitle}" FontSize="14.5" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding ReviewHint}" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                                               TextWrapping="Wrap" LineHeight="18.5" Margin="0,4,0,0" />
+                                    <Button HorizontalAlignment="Left" Margin="0,10,0,0" Style="{StaticResource PrimaryButton}"
+                                            Command="{Binding StartReviewCommand}" Visibility="{Binding CanStartReview, Converter={StaticResource BoolToVis}}"
+                                            ToolTip="Ctrl+Shift+R" MinHeight="28" Padding="12,4" FontSize="12.5">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE768;" FontSize="10.5" Margin="0,1,6,0" />
+                                            <TextBlock Text="开始今日回顾" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </DockPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <TextBlock x:Name="CalendarHoverText" DockPanel.Dock="Right" Text="悬停查看当日 · 点击筛选"
+                                           FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="摘录活跃热力" Style="{StaticResource CardTitle}" />
+                            </DockPanel>
+                            <ui:HeatmapCalendar x:Name="Calendar" Counts="{Binding Calendar}" EndDate="{Binding CalendarEnd}"
+                                                HorizontalAlignment="Left" />
+                            <DockPanel Margin="0,8,0,0">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="少" FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,0,5,0" VerticalAlignment="Center" />
+                                    <Border Width="9" Height="9" CornerRadius="2.5" Background="{DynamicResource HeatEmptyBrush}" Margin="0,0,3,0" />
+                                    <Border Width="9" Height="9" CornerRadius="2.5" Background="{DynamicResource Heat1Brush}" Margin="0,0,3,0" />
+                                    <Border Width="9" Height="9" CornerRadius="2.5" Background="{DynamicResource Heat2Brush}" Margin="0,0,3,0" />
+                                    <Border Width="9" Height="9" CornerRadius="2.5" Background="{DynamicResource Heat3Brush}" Margin="0,0,3,0" />
+                                    <Border Width="9" Height="9" CornerRadius="2.5" Background="{DynamicResource Heat4Brush}" Margin="0,0,5,0" />
+                                    <TextBlock Text="多" FontSize="11" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding CalendarSummary}" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- 底部两栏：高频来源占比条 + 常用标签分布（真实占比 + 统一「条」单位） -->
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.3*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="1*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding SourceBarsTitle}" Style="{StaticResource CardTitle}" Margin="0,0,0,12" />
+                            <TextBlock Text="还没有来自网页或文档的摘录。" FontSize="12.5" Foreground="{DynamicResource MutedBrush}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SourceBars.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <ItemsControl ItemsSource="{Binding SourceBars}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource BarRowButton}" ToolTip="点击打开该来源的摘录"
+                                                Command="{Binding DataContext.OpenSourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding Card}">
+                                            <Grid>
+                                                <DockPanel Margin="12,7,12,9">
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" FontSize="12"
+                                                               Foreground="{DynamicResource MutedBrush}" Margin="10,0,0,0"
+                                                               VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                                                    <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Medium"
+                                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                </DockPanel>
+                                                <!-- 底部 3px 细进度轨：避免色块边缘竖穿文字 -->
+                                                <Border Height="3" VerticalAlignment="Bottom" Background="{DynamicResource LineBrush}" Opacity="0.55" />
+                                                <Rectangle Height="3" VerticalAlignment="Bottom" Fill="{DynamicResource BrandBrush}" Opacity="0.72"
+                                                           RenderTransformOrigin="0,0.5">
+                                                    <Rectangle.RenderTransform>
+                                                        <ScaleTransform ScaleX="{Binding Ratio}" />
+                                                    </Rectangle.RenderTransform>
+                                                </Rectangle>
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="常用标签分布" Style="{StaticResource CardTitle}" Margin="0,0,0,12" />
+                            <TextBlock Text="还没有标签。" FontSize="12.5" Foreground="{DynamicResource MutedBrush}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding TagBars.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <ItemsControl ItemsSource="{Binding TagBars}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource BarRowButton}" ToolTip="点击按该标签筛选"
+                                                Command="{Binding DataContext.OpenTagCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding Tag}">
+                                            <Grid>
+                                                <DockPanel Margin="12,7,12,9">
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" FontSize="12"
+                                                               Foreground="{DynamicResource MutedBrush}" Margin="10,0,0,0"
+                                                               VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                                                    <TextBlock Text="{Binding Label}" FontSize="13" FontWeight="Medium"
+                                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                                </DockPanel>
+                                                <Border Height="3" VerticalAlignment="Bottom" Background="{DynamicResource LineBrush}" Opacity="0.55" />
+                                                <Rectangle Height="3" VerticalAlignment="Bottom" Fill="{DynamicResource BrandBrush}" Opacity="0.72"
+                                                           RenderTransformOrigin="0,0.5">
+                                                    <Rectangle.RenderTransform>
+                                                        <ScaleTransform ScaleX="{Binding Ratio}" />
+                                                    </Rectangle.RenderTransform>
+                                                </Rectangle>
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- 今日随机翻阅旧摘录 -->
+                <Border Style="{StaticResource Card}" Visibility="{Binding PicksVisible, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Style="{StaticResource GhostButton}" FontSize="12" MinHeight="26" Padding="8,2" Command="{Binding NextPicksCommand}"
+                                        Visibility="{Binding CanNextPicks, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE72C;" FontSize="11" Margin="0,1,5,0" />
+                                        <TextBlock Text="换一批" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource GhostButton}" FontSize="12" MinHeight="26" Padding="8,2" Content="今天不再显示"
+                                        Command="{Binding HidePicksCommand}" />
+                            </StackPanel>
+                            <TextBlock Text="今日随机翻阅" Style="{StaticResource CardTitle}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock Text="{Binding PicksEmpty}" FontSize="12.5" Foreground="{DynamicResource MutedBrush}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <Trigger Property="Text" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <ItemsControl ItemsSource="{Binding Picks}" Margin="-6,4,-6,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="3" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{DynamicResource CanvasBrush}" CornerRadius="10" Padding="2" Margin="6,0">
+                                        <Button Style="{StaticResource ClickCard}"
+                                                Command="{Binding DataContext.OpenPickCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}" ToolTip="在摘录库里打开">
+                                            <Grid>
+                                                <Border Width="3" HorizontalAlignment="Left" Margin="-6,2,0,2" CornerRadius="1.5" Background="{DynamicResource MarkerBrush}" />
+                                                <StackPanel Margin="4,0,0,0">
+                                                    <TextBlock Text="{Binding Label}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource WarnInkBrush}" />
+                                                    <TextBlock Text="{Binding Text}" FontSize="13.5" LineHeight="21" TextWrapping="Wrap" Height="64" Margin="0,5,0,0"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Meta}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Button>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

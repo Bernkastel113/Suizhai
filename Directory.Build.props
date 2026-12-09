@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <!-- 构建产物统一放到 artifacts，和源码、.tools 下的 SDK / NuGet 缓存分开 -->
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+</Project>

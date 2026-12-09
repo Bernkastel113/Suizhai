@@ -1,0 +1,66 @@
+<Window x:Class="Suizhai.Ui.MaterialPickerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:Suizhai.Ui"
+        Title="加入素材清单" Width="480" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" FontFamily="{StaticResource UiFont}" FontSize="14"
+        Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource InkBrush}">
+    <!-- 素材清单选择窗（暖纸松青浮卡分区） -->
+    <StackPanel Margin="22,20,22,18">
+        <TextBlock x:Name="ExcerptCount" FontSize="19" FontWeight="SemiBold" />
+        <TextBlock x:Name="ExcerptLabel" Foreground="{DynamicResource MutedBrush}" FontSize="12.5" TextTrimming="CharacterEllipsis"
+                   Margin="0,5,0,0" Visibility="Collapsed" />
+
+        <Border x:Name="ExistingSection" Margin="0,16,0,0" Padding="14,12" CornerRadius="12"
+                Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource ElevatedLineBrush}" BorderThickness="1">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,8">
+                    <TextBlock DockPanel.Dock="Right" Text="支持多选" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="加入已有清单" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" />
+                </DockPanel>
+                <ListBox x:Name="ListsBox" SelectionMode="Multiple" MaxHeight="176" BorderThickness="1"
+                         BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource CanvasBrush}" Padding="4"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="已有清单"
+                         SelectionChanged="OnListsSelectionChanged">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource SoftListItem}">
+                            <Setter Property="Padding" Value="8,6" />
+                            <Setter Property="Margin" Value="0,1" />
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding EntryCount, StringFormat={}{0} 条}" FontSize="11.5"
+                                           Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="8,0,2,0"
+                                           Typography.NumeralAlignment="Tabular" />
+                                <CheckBox IsChecked="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Mode=TwoWay}"
+                                          Content="{Binding Name}" VerticalAlignment="Center" Focusable="False" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <Button x:Name="AddButton" Content="加入所选清单" Margin="0,10,0,0" HorizontalAlignment="Right"
+                        Style="{StaticResource PrimaryButton}" Click="OnAdd" />
+            </StackPanel>
+        </Border>
+
+        <Border Margin="0,12,0,0" Padding="14,12" CornerRadius="12"
+                Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource ElevatedLineBrush}" BorderThickness="1">
+            <StackPanel>
+                <TextBlock x:Name="NewListLabel" Text="新建清单" Style="{StaticResource FieldLabel}" Margin="0,0,0,8" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="新建并加入" Margin="10,0,0,0" Click="OnCreate" x:Name="CreateButton"
+                            Style="{StaticResource SoftAccentButton}" MinHeight="34" Padding="13,4" />
+                    <TextBox x:Name="NewNameBox" ui:Placeholder.Text="清单名称" AutomationProperties.Name="清单名称"
+                             PreviewKeyDown="OnNameKeyDown" />
+                </DockPanel>
+            </StackPanel>
+        </Border>
+
+        <TextBlock x:Name="ErrorText" Foreground="{DynamicResource ErrorInkBrush}" FontSize="12.5" TextWrapping="Wrap"
+                   Margin="4,10,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive" />
+        <Button Content="取消" IsCancel="True" HorizontalAlignment="Right" Margin="0,12,0,0"
+                Style="{StaticResource GhostButton}" />
+    </StackPanel>
+</Window>

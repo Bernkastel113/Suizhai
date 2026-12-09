@@ -1,0 +1,26 @@
+name: 功能建议（Feature Request）
+description: 提出符合纯本地、零账号定位的新功能或体验改进建议
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你遇到的使用场景或痛点是什么？
+      placeholder: 描述你在阅读、摘录或整理时遇到的具体不便。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 你期望的解决方案
+      placeholder: 希望随摘如何交互或支持什么能力？
+    validations:
+      required: true
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: 定位确认
+      options:
+        - label: 该需求符合随摘「纯本地优先、无需账号、便携 data 目录」的定位
+          required: true

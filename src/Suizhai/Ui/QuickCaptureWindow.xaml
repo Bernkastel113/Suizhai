@@ -1,0 +1,241 @@
+<Window x:Class="Suizhai.Ui.QuickCaptureWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:Suizhai.Ui"
+        xmlns:editor="clr-namespace:Suizhai.Ui.Editor"
+        Title="随摘 · 快速保存"
+        Icon="/Suizhai;component/Assets/app.ico"
+        Width="580" Height="560" MinWidth="440" MinHeight="320"
+        FontFamily="{StaticResource UiFont}" FontSize="14"
+        Background="{DynamicResource CanvasBrush}"
+        Foreground="{DynamicResource InkBrush}"
+        ShowInTaskbar="False" Topmost="True"
+        WindowStartupLocation="Manual" PreviewKeyDown="OnWindowKeyDown">
+    <!--
+        快速保存确认窗（暖纸松青 + 纯白浮卡语法）：
+        Ctrl+Enter 保存，Ctrl+Shift+Enter 保存后接着录下一条，Ctrl+1~9 选分类，Esc 取消。
+    -->
+    <Window.InputBindings>
+        <KeyBinding Key="Enter" Modifiers="Control" Command="{x:Static ApplicationCommands.Save}" />
+        <KeyBinding Key="Escape" Command="{x:Static ApplicationCommands.Close}" />
+    </Window.InputBindings>
+    <Window.CommandBindings>
+        <CommandBinding Command="{x:Static ApplicationCommands.Save}" Executed="OnSave" />
+        <CommandBinding Command="{x:Static ApplicationCommands.Close}" Executed="OnCancel" />
+    </Window.CommandBindings>
+    <Window.Resources>
+        <!-- 最近用过的分类：轻筛选胶囊风格，选中时柔和浅松青 -->
+        <Style x:Key="RecentChip" TargetType="RadioButton">
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Foreground" Value="{DynamicResource InkSecondaryBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" CornerRadius="8" Padding="10,4" BorderThickness="1"
+                                Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource ElevatedLineBrush}">
+                            <ContentPresenter VerticalAlignment="Center" TextElement.FontSize="12.5" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="Transparent" />
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrandSoftBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource InfoInkBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="20,16,20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 来源胶囊 -->
+        <Border Grid.Row="0" Margin="0,0,0,12" Padding="12,8" Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource ElevatedLineBrush}" BorderThickness="1" CornerRadius="10">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Left" Style="{StaticResource IconGlyph}" Text="&#xE8A1;" FontSize="13"
+                           Foreground="{DynamicResource BrandBrush}" Margin="0,1,8,0" />
+                <TextBlock x:Name="SourceText" Foreground="{DynamicResource InkSecondaryBrush}" FontSize="12.5"
+                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+
+        <!-- 提取结果提示 -->
+        <Border x:Name="StatusBanner" Grid.Row="1" Style="{StaticResource Banner}" Tag="warn" Visibility="Collapsed">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <Button x:Name="PasteButton" Content="粘贴剪贴板" Padding="12,3" MinHeight="28" FontSize="12.5" Click="OnPasteClipboard" />
+                    <Button x:Name="TruncateButton" Content="截断到 1 MB" Padding="12,3" MinHeight="28" FontSize="12.5" Margin="8,0,0,0"
+                            Click="OnTruncate" Visibility="Collapsed" />
+                </StackPanel>
+                <TextBlock x:Name="StatusText" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+
+        <Border x:Name="DuplicateBanner" Grid.Row="2" Style="{StaticResource Banner}" Tag="info" Visibility="Collapsed">
+            <StackPanel>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="查看已有摘录" Style="{StaticResource GhostButton}"
+                            Padding="8,3" MinHeight="28" FontSize="12.5" Margin="8,0,0,0"
+                            VerticalAlignment="Center" Click="OnViewDuplicate" />
+                    <TextBlock x:Name="DuplicateText" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
+                <Button x:Name="AttachTranslationButton" Content="把译文补到已有摘录" Style="{StaticResource GhostButton}"
+                        HorizontalAlignment="Right" Click="OnAttachTranslation" Visibility="Collapsed" />
+            </StackPanel>
+        </Border>
+
+        <!-- 正文浮卡 -->
+        <Border Grid.Row="3" CornerRadius="12" BorderThickness="1" Background="{DynamicResource SurfaceBrush}" Padding="14,10,14,12">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="BorderBrush" Value="{DynamicResource ElevatedLineBrush}" />
+                    <Style.Triggers>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter Property="BorderBrush" Value="{DynamicResource BrandBrush}" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                    <TextBlock x:Name="CountText" DockPanel.Dock="Right" Foreground="{DynamicResource MutedBrush}" FontSize="12"
+                               VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                    <Button x:Name="TranslateOcrButton" DockPanel.Dock="Right" Content="翻译识别文字" Style="{StaticResource SoftAccentButton}"
+                            FontSize="12" MinHeight="24" Padding="9,2" Margin="0,0,8,0" Click="OnTranslateOcr" Visibility="Collapsed" />
+                    <Button x:Name="TidyButton" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" FontSize="12"
+                            MinHeight="24" Padding="8,1" Margin="0,0,8,0" Click="OnTidy"
+                            ToolTip="合并 PDF、扫描件里的断行，去掉多余空格，汉字旁的标点改成全角">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="TidyIcon" Style="{StaticResource IconGlyph}" Text="&#xE8E4;" FontSize="12" Margin="0,1,5,0" />
+                            <TextBlock x:Name="TidyLabel" Text="整理文本" />
+                        </StackPanel>
+                    </Button>
+                    <TextBlock Text="正文" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                </DockPanel>
+
+                <!-- 截图附件预览 -->
+                <Border x:Name="ImagePanel" DockPanel.Dock="Bottom" Margin="0,10,0,0" Padding="10" CornerRadius="9"
+                        Background="{DynamicResource CanvasBrush}" Visibility="Collapsed">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Left" CornerRadius="6" ClipToBounds="True" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                            <Image x:Name="ImagePreview" MaxHeight="64" MaxWidth="140" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                        </Border>
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <CheckBox x:Name="SaveImageBox" Content="同时保存这张图片" />
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                <TextBlock x:Name="ImageInfo" FontSize="12" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                                <Button Style="{StaticResource GhostButton}" FontSize="12" MinHeight="22" Padding="6,0" Margin="8,0,0,0"
+                                        Content="只存图片，不要文字" Click="OnImageOnly" ToolTip="图表、公式这类识字没有意义的截图：清空正文，只保存图片" />
+                                <Button Style="{StaticResource GhostButton}" FontSize="12" MinHeight="22" Padding="6,0" Content="去掉图片" Click="OnRemoveImage" />
+                            </StackPanel>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <Expander x:Name="TranslationPreview" DockPanel.Dock="Bottom" Header="译文已附上" Style="{StaticResource ReadingSection}"
+                          Visibility="Collapsed" Margin="0,8,0,0">
+                    <TextBox x:Name="DraftTranslationBox" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="88"
+                             VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" AutomationProperties.Name="待保存译文" />
+                </Expander>
+
+                <Grid>
+                    <editor:MarkupEditor x:Name="RichBox" Style="{StaticResource PaperRichTextBox}" PreviewKeyDown="OnBodyKeyDown" TextChanged="OnBodyChanged"
+                                         DocumentFontSize="15" DocumentPagePadding="0,4,0,4" MinHeight="120"
+                                         Placeholder="没有读取到文字时，可以在这里粘贴或输入" />
+                    <TextBox x:Name="BodyBox" PreviewKeyDown="OnBodyKeyDown" Style="{StaticResource BodyEditor}" TextChanged="OnBodyChanged"
+                             ui:MarkupEditing.IsEnabled="True" Padding="0,4,0,4"
+                             ui:Placeholder.Text="没有读取到文字时，可以在这里粘贴或输入" Visibility="Collapsed"
+                             Background="Transparent" BorderThickness="0" />
+                </Grid>
+            </DockPanel>
+        </Border>
+
+        <!-- 分类、最近使用胶囊与快速标星/连续收集清单锁 -->
+        <DockPanel Grid.Row="4" Margin="0,12,0,0">
+            <TextBlock DockPanel.Dock="Left" Text="分类" Style="{StaticResource FieldLabel}" Margin="2,0,10,0" VerticalAlignment="Center" />
+            <ComboBox x:Name="CategoryBox" DockPanel.Dock="Left" DisplayMemberPath="DisplayName" Width="172"
+                      SelectionChanged="OnCategoryChanged" ToolTip="Ctrl+1 ~ Ctrl+9 按顺序选分类" />
+            <Button DockPanel.Dock="Left" Style="{StaticResource IconButton}" Width="32" Height="32" Content="&#xE710;" FontSize="12"
+                    BorderBrush="{DynamicResource ElevatedLineBrush}" BorderThickness="1" Background="{DynamicResource SurfaceBrush}"
+                    ToolTip="新建分类" AutomationProperties.Name="新建分类" Margin="6,0,0,0" Click="OnNewCategory" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                <Button x:Name="StarToggle" Style="{StaticResource IconButton}" Width="30" Height="30" Content="&#xE734;"
+                        ToolTip="保存时加上星标（Ctrl+D）" AutomationProperties.Name="保存时加星标" Click="OnToggleStar" />
+                <Button x:Name="CollectListButton" Style="{StaticResource GhostButton}" FontSize="12" MinHeight="28" Padding="9,3"
+                        Margin="4,0,0,0" Click="OnPickCollectList" ToolTip="连续收集模式：锁定目标素材清单，每次保存自动收入该清单"
+                        AutomationProperties.Name="选择或锁定目标素材清单" Content="加入清单 ⌄" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
+                <ItemsControl x:Name="RecentPanel" VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+                <TextBlock x:Name="CategoryHint" Style="{StaticResource FieldLabel}" Margin="10,0,0,0" VerticalAlignment="Center"
+                           Visibility="Collapsed" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- 更多：标签、备注、链接（柔和白卡收拢） -->
+        <Border Grid.Row="5" x:Name="MorePanel" Margin="0,12,0,0" Padding="14,12" CornerRadius="12"
+                Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource ElevatedLineBrush}" BorderThickness="1">
+            <StackPanel>
+                <TextBlock Text="标签" Style="{StaticResource FieldLabel}" />
+                <ui:TagInput x:Name="TagsBox" Placeholder="打字后回车、空格或逗号变成标签" />
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="备注" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="NoteBox" ui:Placeholder.Text="想法、出处或待办" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="网页链接" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="UrlBox" ui:Placeholder.Text="可选" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- 底部操作栏（唯一深松青主按钮） -->
+        <DockPanel Grid.Row="6" Margin="0,14,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="取消" Style="{StaticResource GhostButton}" Click="OnCancel" ToolTip="Esc" />
+                <Button x:Name="SaveButton" Content="保存" Margin="6,0,0,0"
+                        Style="{StaticResource PrimaryButton}" Click="OnSave" ToolTip="Ctrl+Enter；Ctrl+Shift+Enter 保存后接着录下一条" />
+            </StackPanel>
+            <Button x:Name="MoreButton" DockPanel.Dock="Left" Style="{StaticResource GhostButton}" FontSize="12.5" MinHeight="28" Padding="8,3"
+                    Click="OnToggleMore">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="MoreIcon" Style="{StaticResource IconGlyph}" Text="&#xE70E;" FontSize="10" Margin="0,1,6,0" />
+                    <TextBlock x:Name="MoreLabel" Text="收起标签、备注" />
+                </StackPanel>
+            </Button>
+            <TextBlock Text="Ctrl+Enter 保存 · Esc 取消" Foreground="{DynamicResource MutedBrush}" FontSize="12"
+                       VerticalAlignment="Center" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+    </Grid>
+</Window>

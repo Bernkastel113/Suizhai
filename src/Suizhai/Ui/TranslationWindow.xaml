@@ -1,0 +1,73 @@
+<Window x:Class="Suizhai.Ui.TranslationWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="随摘 · 划词翻译" Width="780" Height="470" MinWidth="390" MinHeight="360"
+        FontFamily="{StaticResource UiFont}" FontSize="14" Icon="/Suizhai;component/Assets/app.ico"
+        Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource InkBrush}"
+        WindowStartupLocation="Manual" PreviewKeyDown="OnWindowKeyDown">
+    <!-- 划词翻译双栏窗（与主窗口双栏对照同源：暖白原文浮卡 + 柔和译文区 + 单主按钮） -->
+    <Grid Margin="20,16" UseLayoutRounding="True">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Margin="0,0,0,14">
+            <Button DockPanel.Dock="Right" x:Name="TranslateButton" Content="翻译" Click="OnTranslate"
+                    Style="{StaticResource SoftAccentButton}" MinHeight="32" Padding="15,4" Margin="8,0,0,0" />
+            <ComboBox DockPanel.Dock="Right" x:Name="LanguageBox" MinWidth="124"
+                      AutomationProperties.Name="目标语言" VerticalAlignment="Center" />
+            <Border DockPanel.Dock="Left" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource ElevatedLineBrush}"
+                    BorderThickness="1" CornerRadius="8" Padding="10,4" VerticalAlignment="Center" HorizontalAlignment="Left">
+                <TextBlock x:Name="DestinationText" Foreground="{DynamicResource MutedBrush}" FontSize="12"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </Border>
+        </DockPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition x:Name="SecondColumn" Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition x:Name="SecondRow" Height="0" />
+            </Grid.RowDefinitions>
+
+            <Border x:Name="OriginalPane" Margin="0,0,8,0" Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource ElevatedLineBrush}" BorderThickness="1" CornerRadius="12" Padding="16,12">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="原文" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,6" />
+                    <TextBox x:Name="OriginalBox" Style="{StaticResource PaperTextBox}" IsReadOnly="True" Padding="0,2,0,4"
+                             FontFamily="{DynamicResource ReadingFont}" FontSize="{DynamicResource ReadingFontSize}"
+                             TextBlock.LineHeight="{DynamicResource ReadingLineHeight}"
+                             AutomationProperties.Name="原文" />
+                </DockPanel>
+            </Border>
+
+            <Border x:Name="TranslatedPane" Grid.Column="1" Margin="8,0,0,0" Background="{DynamicResource PageBrush}"
+                    BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="12" Padding="16,12">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="译文" FontSize="12" FontWeight="SemiBold"
+                               Foreground="{DynamicResource BrandBrush}" Margin="0,0,0,6" />
+                    <TextBox x:Name="TranslatedBox" Style="{StaticResource PaperTextBox}" IsReadOnly="True" Padding="0,2,0,4"
+                             FontFamily="{DynamicResource ReadingFont}" FontSize="{DynamicResource ReadingFontSize}"
+                             TextBlock.LineHeight="{DynamicResource ReadingLineHeight}"
+                             Foreground="{DynamicResource InkSecondaryBrush}"
+                             AutomationProperties.Name="译文" />
+                </DockPanel>
+            </Border>
+        </Grid>
+
+        <DockPanel Grid.Row="2" Margin="0,14,0,0">
+            <Button DockPanel.Dock="Right" x:Name="SaveBilingualButton" Content="保存原文与译文" Click="OnSaveBilingual"
+                    Style="{StaticResource PrimaryButton}" IsEnabled="False" Padding="14,5" Margin="8,0,0,0" />
+            <Button DockPanel.Dock="Right" x:Name="CopyButton" Content="复制译文" Click="OnCopy" IsEnabled="False"
+                    Padding="13,5" Margin="8,0,0,0" />
+            <TextBlock x:Name="StatusText" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center"
+                       AutomationProperties.LiveSetting="Polite" />
+        </DockPanel>
+    </Grid>
+</Window>

@@ -1,0 +1,44 @@
+<UserControl x:Class="Suizhai.Ui.TagInput"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:Suizhai.Ui">
+    <!--
+        胶囊式标签输入：已有的标签显示成小胶囊（点 × 去掉），后面接着打字。
+        打字时下拉补全已有的标签（按使用次数，也可以打拼音首字母），回车、空格或逗号变成胶囊，退格删掉最后一个。
+    -->
+    <Grid>
+        <Border x:Name="Frame" CornerRadius="7" BorderThickness="1" MinHeight="34" Padding="4,2,4,2" Cursor="IBeam"
+                Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource ControlLineBrush}"
+                MouseLeftButtonDown="OnFrameClick">
+            <WrapPanel x:Name="Panel" VerticalAlignment="Center">
+                <TextBox x:Name="Input" MinWidth="60" MinHeight="26" Padding="4,2" BorderThickness="0" Background="Transparent"
+                         VerticalContentAlignment="Center" TextChanged="OnInputChanged" PreviewKeyDown="OnInputKeyDown"
+                         LostKeyboardFocus="OnInputLostFocus" GotKeyboardFocus="OnInputGotFocus" />
+            </WrapPanel>
+        </Border>
+        <Popup x:Name="SuggestPopup" PlacementTarget="{Binding ElementName=Frame}" Placement="Bottom" StaysOpen="False"
+               AllowsTransparency="True" Focusable="False" VerticalOffset="2">
+            <Border CornerRadius="8" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource ControlLineBrush}"
+                    BorderThickness="1" Padding="4" MinWidth="{Binding ActualWidth, ElementName=Frame}" Margin="0,0,8,8">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="12" ShadowDepth="2" Opacity="0.18" Direction="270" />
+                </Border.Effect>
+                <ListBox x:Name="SuggestList" BorderThickness="0" Background="Transparent" MaxHeight="260" Focusable="False"
+                         ItemContainerStyle="{StaticResource SoftListItem}" PreviewMouseLeftButtonUp="OnSuggestionClick"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" FontSize="12" Margin="12,0,0,0"
+                                           Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                                <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE8EC;" FontSize="12" Margin="0,1,8,0"
+                                           Foreground="{DynamicResource MutedBrush}" />
+                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

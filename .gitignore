@@ -1,0 +1,28 @@
+# 本地工具链、构建与发布产物
+.tools/
+artifacts/
+dist/
+bin/
+obj/
+
+# IDE 与本地临时目录
+*.user
+.vs/
+.idea/
+.vscode/
+.oil-ui/
+
+# 严防个人数据、数据库、日志与密钥误提交
+data/
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.log
+settings.json
+.suizhai-sync.json
+*.zip
+
+# 系统文件
+.DS_Store
+Thumbs.db

@@ -1,0 +1,35 @@
+<Window x:Class="Suizhai.Ocr.ScreenSnipWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:ClassModifier="internal"
+        Title="随摘 · 截图识字"
+        WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        WindowStartupLocation="Manual" Left="-32000" Top="-32000" Width="200" Height="200"
+        Background="Black" Cursor="Cross" FontFamily="{StaticResource UiFont}"
+        MouseLeftButtonDown="OnMouseDown" MouseMove="OnMouseMove" MouseLeftButtonUp="OnMouseUp"
+        MouseRightButtonUp="OnRightUp" KeyDown="OnKeyDown">
+    <Grid x:Name="Root">
+        <!-- 冻结的屏幕画面，按物理像素铺满 -->
+        <Image x:Name="Shot" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+        <!-- 选区以外压暗 -->
+        <Path x:Name="Dim" Fill="#80000000" IsHitTestVisible="False" />
+        <Canvas IsHitTestVisible="False">
+            <!-- 选区：琥珀色"划线"边框 -->
+            <Border x:Name="Selection" BorderBrush="{DynamicResource MarkerBrush}" BorderThickness="2" Visibility="Collapsed" />
+            <Border x:Name="SizeTag" Background="#E61F4A3F" CornerRadius="4" Padding="6,2" Visibility="Collapsed">
+                <TextBlock x:Name="SizeText" Foreground="White" FontSize="12" Typography.NumeralAlignment="Tabular" />
+            </Border>
+        </Canvas>
+        <!-- 顶部提示 -->
+        <Border x:Name="Hint" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,28,0,0" Padding="16,8"
+                CornerRadius="10" Background="#F21F4A3F" BorderBrush="#2F6253" BorderThickness="1" IsHitTestVisible="False">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE7A8;" FontSize="14" Foreground="{DynamicResource MarkerBrush}"
+                           VerticalAlignment="Center" Margin="0,1,8,0" />
+                <TextBlock Foreground="White" FontSize="13.5" VerticalAlignment="Center">
+                    <Run Text="拖动框选要识别的文字" /><Run Text="　·　Esc 或右键取消" Foreground="#C9DCD5" />
+                </TextBlock>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

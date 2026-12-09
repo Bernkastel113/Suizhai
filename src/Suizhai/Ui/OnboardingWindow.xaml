@@ -1,0 +1,139 @@
+<Window x:Class="Suizhai.Ui.OnboardingWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="欢迎使用随摘"
+        Icon="/Suizhai;component/Assets/app.ico"
+        Width="640" Height="540" ResizeMode="NoResize"
+        FontFamily="{StaticResource UiFont}" FontSize="14"
+        Background="{DynamicResource CanvasBrush}"
+        Foreground="{DynamicResource InkBrush}"
+        WindowStartupLocation="CenterScreen">
+    <!-- 首次使用引导：① 当场试一次保存 ② 划词工具条 ③ 外观和开机自启。可以随时跳过，之后在"设置 → 关于"里重新打开 -->
+    <Window.Resources>
+        <Style x:Key="StepTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <Style x:Key="Body" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="LineHeight" Value="23" />
+            <Setter Property="Foreground" Value="{DynamicResource InkSecondaryBrush}" />
+        </Style>
+        <Style x:Key="Dot" TargetType="Border">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Height" Value="8" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Background" Value="{DynamicResource ControlLineBrush}" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="32,28,32,24">
+        <!-- 底部：进度点 + 按钮 -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,20,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="BackButton" Content="上一步" Click="OnBack" Margin="0,0,8,0" />
+                <Button x:Name="NextButton" Content="下一步" Style="{StaticResource PrimaryButton}" Click="OnNext" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Border x:Name="Dot0" Style="{StaticResource Dot}" />
+                <Border x:Name="Dot1" Style="{StaticResource Dot}" />
+                <Border x:Name="Dot2" Style="{StaticResource Dot}" />
+                <Button Content="跳过引导" Style="{StaticResource GhostButton}" FontSize="12.5" MinHeight="26" Padding="8,2" Margin="12,0,0,0"
+                        Click="OnSkip" />
+            </StackPanel>
+        </DockPanel>
+
+        <Grid>
+            <!-- ① 试一次 -->
+            <StackPanel x:Name="Step0">
+                <TextBlock Text="先试一次：选中文字，按快捷键保存" Style="{StaticResource StepTitle}" />
+                <TextBlock Style="{StaticResource Body}">
+                    随摘在后台运行。在任何软件里选中一段文字，按 <Run x:Name="HotkeyRun" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" />，
+                    就会弹出确认窗口，选个分类、按 Ctrl+Enter 保存。现在就在下面试试：用鼠标选中一句话，然后按快捷键。
+                </TextBlock>
+                <Border Margin="0,16,0,0" Padding="20,16" CornerRadius="12" Background="{DynamicResource SurfaceBrush}"
+                        BorderBrush="{DynamicResource ElevatedLineBrush}" BorderThickness="1">
+                    <TextBox x:Name="SampleBox" IsReadOnly="True" IsReadOnlyCaretVisible="False" TextWrapping="Wrap" BorderThickness="0"
+                             Background="Transparent" FontSize="15" Padding="0" MinHeight="0" TextBlock.LineHeight="27"
+                             FontFamily="{DynamicResource ReadingFont}"
+                             Text="读书之法，在循序而渐进，熟读而精思。——朱熹&#x0a;每天写一点，比偶尔写很多更有用。好的摘录会在你需要的时候回来找你。" />
+                </Border>
+                <Border x:Name="ConflictBanner" Style="{StaticResource Banner}" Tag="warn" Margin="0,14,0,0" Visibility="Collapsed">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="换一个快捷键" Padding="10,3" MinHeight="28" FontSize="12.5" Margin="10,0,0,0"
+                                Click="OnOpenHotkeys" />
+                        <TextBlock x:Name="ConflictText" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </DockPanel>
+                </Border>
+                <Border x:Name="SuccessBanner" Style="{StaticResource Banner}" Tag="info" Margin="0,14,0,0" Visibility="Collapsed">
+                    <TextBlock Text="保存成功！它在摘录库的“收件箱”里。点“下一步”继续。" TextWrapping="Wrap" />
+                </Border>
+            </StackPanel>
+
+            <!-- ② 划词工具条 -->
+            <StackPanel x:Name="Step1" Visibility="Collapsed">
+                <TextBlock Text="不想按快捷键？用划词工具条" Style="{StaticResource StepTitle}" />
+                <TextBlock Style="{StaticResource Body}"
+                           Text="在别的软件里用鼠标拖选文字，或者双击、三击选中词语和段落，鼠标旁边会出现一个小工具条。点“保存”打开确认窗口，点“存入收件箱”不弹窗直接存。工具条不抢焦点、不碰剪贴板，几秒没有操作就自己消失。" />
+                <!-- 工具条的样子 -->
+                <Border Margin="0,20,0,0" HorizontalAlignment="Left" CornerRadius="12" Padding="5,4" Background="{DynamicResource SurfaceBrush}"
+                        BorderBrush="{DynamicResource ElevatedLineBrush}" BorderThickness="1" IsHitTestVisible="False">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.12" Direction="270" />
+                    </Border.Effect>
+                    <StackPanel Orientation="Horizontal" TextElement.Foreground="{DynamicResource InkBrush}" TextElement.FontSize="13">
+                        <StackPanel Orientation="Horizontal" Margin="9,5">
+                            <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE74E;" Foreground="{DynamicResource BrandBrush}" Margin="0,1,6,0" />
+                            <TextBlock Text="保存" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="9,5">
+                            <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE896;" Foreground="{DynamicResource BrandBrush}" Margin="0,1,6,0" />
+                            <TextBlock Text="存入收件箱" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="9,5">
+                            <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE8C8;" Foreground="{DynamicResource BrandBrush}" Margin="0,1,6,0" />
+                            <TextBlock Text="复制" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="9,5">
+                            <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE721;" Foreground="{DynamicResource BrandBrush}" Margin="0,1,6,0" />
+                            <TextBlock Text="搜库" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <CheckBox x:Name="ToolbarBox" Content="开启划词工具条" Margin="0,22,0,0" />
+                <TextBlock Style="{StaticResource Body}" FontSize="12.5" Margin="28,4,0,0"
+                           Text="显示哪些按钮、在哪些程序里不出现，可以在“设置 → 划词工具条”里调整。" />
+                <TextBlock Style="{StaticResource Body}" Margin="0,22,0,0">
+                    另外两个快捷键也常用：<Run x:Name="SearchRun" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" /> 快速搜索，把存过的内容拿来用；
+                    <Run x:Name="OcrRun" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}" /> 截图识字，图片和扫描件里的字也能摘。
+                </TextBlock>
+            </StackPanel>
+
+            <!-- ③ 外观与启动 -->
+            <StackPanel x:Name="Step2" Visibility="Collapsed">
+                <TextBlock Text="最后，选个外观" Style="{StaticResource StepTitle}" />
+                <TextBlock Style="{StaticResource Body}" Text="这些以后都可以在“设置”里改。" />
+                <Border Margin="0,18,0,0" Padding="18,16" CornerRadius="12"
+                        Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource ElevatedLineBrush}" BorderThickness="1">
+                    <StackPanel>
+                        <TextBlock Text="主题" FontWeight="SemiBold" Margin="0,0,0,10" />
+                        <WrapPanel>
+                            <RadioButton x:Name="ThemeSystem" Content="跟随 Windows" GroupName="Theme" Margin="0,0,18,0" Click="OnThemeChanged" />
+                            <RadioButton x:Name="ThemeLight" Content="暖纸浅色" GroupName="Theme" Margin="0,0,18,0" Click="OnThemeChanged" />
+                            <RadioButton x:Name="ThemeDark" Content="炭墨深色" GroupName="Theme" Click="OnThemeChanged" />
+                        </WrapPanel>
+                        <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,16,0,14" />
+                        <TextBlock Text="启动" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <CheckBox x:Name="AutoStartBox" Content="开机时自动启动（只在托盘后台运行，不弹出窗口）" />
+                        <TextBlock Style="{StaticResource Body}" FontSize="12.5" Margin="28,4,0,0"
+                                   Text="随摘关掉窗口后会留在托盘里，快捷键和划词工具条照常可用。开机自启后就不用每次手动打开。" />
+                    </StackPanel>
+                </Border>
+                <TextBlock Style="{StaticResource Body}" Margin="0,24,0,0"
+                           Text="小提示：在摘录库里按 Ctrl+K 打开命令面板，打几个字（或拼音首字母）就能跳到分类、标签，或者执行操作。" />
+            </StackPanel>
+        </Grid>
+    </DockPanel>
+</Window>

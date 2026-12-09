@@ -1,0 +1,86 @@
+<Window x:Class="Suizhai.Ui.ImportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="导入" Width="720" Height="640" MinWidth="560" MinHeight="460"
+        Icon="/Suizhai;component/Assets/app.ico"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        FontFamily="{StaticResource UiFont}" FontSize="14"
+        Background="{DynamicResource CanvasBrush}" Foreground="{DynamicResource InkBrush}">
+    <!-- 导入：选文件或文件夹 → 认格式 → 预览（去重统计）→ 导入 -->
+    <DockPanel Margin="22,18,22,18">
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="导入摘录" Style="{StaticResource SectionTitle}" FontSize="22" />
+            <TextBlock Style="{StaticResource FieldLabel}" Margin="0,6,0,0" TextWrapping="Wrap"
+                       Text="支持 Kindle 的 My Clippings.txt、微信读书导出的笔记、Markdown / TXT 文件或文件夹、CSV 表格，以及另一个随摘的数据（suizhai.db）或备份（.zip）。已经存在的内容会跳过。" />
+            <Border Margin="0,14,0,0" Padding="16,14" CornerRadius="12"
+                    Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource ElevatedLineBrush}" BorderThickness="1">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="PickFileButton" Content="选择文件…" Style="{StaticResource SoftAccentButton}" Click="OnPickFile" Padding="14,5" />
+                        <Button x:Name="PickFolderButton" Content="选择文件夹…" Click="OnPickFolder" Padding="14,5" Margin="8,0,0,0"
+                                ToolTip="导入文件夹里所有的 .md、.txt（包括子文件夹）" />
+                    </StackPanel>
+                    <TextBlock x:Name="PathText" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource InkSecondaryBrush}" />
+
+                    <Grid x:Name="OptionsPanel" Margin="0,12,0,0" IsEnabled="False">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="8" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="8" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="格式" VerticalAlignment="Center" Margin="0,0,14,0" Foreground="{DynamicResource InkSecondaryBrush}" />
+                        <ComboBox x:Name="FormatBox" Grid.Column="1" DisplayMemberPath="Label" HorizontalAlignment="Left" MinWidth="300"
+                                  SelectionChanged="OnOptionChanged" />
+                        <TextBlock x:Name="SplitLabel" Grid.Row="2" Text="拆分" VerticalAlignment="Center" Margin="0,0,14,0" Foreground="{DynamicResource InkSecondaryBrush}" />
+                        <ComboBox x:Name="SplitBox" Grid.Row="2" Grid.Column="1" DisplayMemberPath="Label" HorizontalAlignment="Left" MinWidth="300"
+                                  SelectionChanged="OnOptionChanged" />
+                        <TextBlock Grid.Row="4" Text="放进" VerticalAlignment="Center" Margin="0,0,14,0" Foreground="{DynamicResource InkSecondaryBrush}" />
+                        <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal">
+                            <ComboBox x:Name="CategoryBox" DisplayMemberPath="DisplayName" MinWidth="200" />
+                            <TextBlock x:Name="CategoryHint" Style="{StaticResource FieldLabel}" Margin="10,0,0,0" VerticalAlignment="Center"
+                                       Text="表格里写了分类、随摘数据里的分类会照原样放（没有就新建）" Visibility="Collapsed" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border x:Name="SummaryBanner" Style="{StaticResource Banner}" Margin="0,12,0,8" Visibility="Collapsed">
+                <TextBlock x:Name="SummaryText" TextWrapping="Wrap" />
+            </Border>
+        </StackPanel>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="CancelButton" Content="取消" IsCancel="True" Padding="16,6" />
+                <Button x:Name="ImportButton" Content="导入" Style="{StaticResource PrimaryButton}" Padding="16,6" Margin="8,0,0,0"
+                        IsEnabled="False" Click="OnImport" />
+            </StackPanel>
+            <TextBlock x:Name="BusyText" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0" />
+        </DockPanel>
+
+        <!-- 预览：前 100 条 -->
+        <Border Margin="0,10,0,0" CornerRadius="12" Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource ElevatedLineBrush}" BorderThickness="1" ClipToBounds="True">
+            <ListBox x:Name="PreviewList" BorderThickness="0" Background="Transparent"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" Padding="6" ItemContainerStyle="{StaticResource SoftListItem}"
+                     VirtualizingPanel.IsVirtualizing="True">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" MaxHeight="40" LineHeight="19" LineStackingStrategy="BlockLineHeight"
+                                       TextTrimming="CharacterEllipsis" Opacity="{Binding Opacity}" />
+                            <TextBlock Text="{Binding Meta}" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+    </DockPanel>
+</Window>

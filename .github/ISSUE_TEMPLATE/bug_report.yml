@@ -1,0 +1,49 @@
+name: 问题反馈（Bug Report）
+description: 反馈程序崩溃、提取异常、界面错位或数据问题
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请确认不要粘贴个人敏感正文、私密链接或 API Key。随摘的「设置 → 数据与备份 → 查看日志」本身已做脱敏，不含正文与窗口标题，可放心附上相关行。
+  - type: input
+    id: version
+    attributes:
+      label: 随摘版本
+      placeholder: 例如：2.2.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Windows 版本与缩放比例
+      placeholder: 例如：Windows 11 24H2，主屏 150% 缩放
+    validations:
+      required: true
+  - type: input
+    id: source_app
+    attributes:
+      label: 涉及的来源软件（若与抓取/划词有关）
+      placeholder: 例如：Microsoft Edge、WPS、VS Code
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开 ...
+        2. 选中文字并点击 ...
+        3. 观察到 ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期行为与实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏诊断日志片段（可选）
+      render: text

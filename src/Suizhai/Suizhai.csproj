@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Suizhai.Core\Suizhai.Core.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- 带 Windows SDK 版本号：用系统自带的离线文字识别（Windows.Media.Ocr） -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <!-- 只用 WinForms 的托盘图标 -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <AssemblyName>Suizhai</AssemblyName>
+    <!-- 自定义入口：UIA 辅助进程不需要初始化 WPF -->
+    <StartupObject>Suizhai.Program</StartupObject>
+    <Product>随摘</Product>
+    <AssemblyTitle>随摘</AssemblyTitle>
+    <Description>纯本地运行的 Windows 桌面摘录、双语对照与素材整理工具</Description>
+    <Authors>Bernkastel113</Authors>
+    <Copyright>Copyright (c) 2026 Bernkastel113</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/Bernkastel113/Suizhai</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <NeutralResourcesLanguage>zh-CN</NeutralResourcesLanguage>
+    <Version>2.2.0</Version>
+    <!-- WPF0001：Fluent 主题在 .NET 10 中仍标记为实验性；
+         WFO0003：DPI 由 WPF 通过清单声明，WinForms 只用来显示托盘图标 -->
+    <NoWarn>$(NoWarn);WPF0001;WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <!-- 性能回归用的正式版：PerfBuild=true 时带上界面测速的代码（见 App.Perf.cs、tools\perf.ps1） -->
+  <PropertyGroup Condition="'$(PerfBuild)' == 'true'">
+    <DefineConstants>$(DefineConstants);PERF</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 避免 WinForms 与 WPF 的同名类型冲突 -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="Interop.UIAutomationClient" Version="10.19041.0" />
+  </ItemGroup>
+
+</Project>

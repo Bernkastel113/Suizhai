@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 性能回归：生成 1 万条测试数据，量数据层各项查询的耗时。不在 Suizhai.sln 里，用 tools\perf.ps1 运行 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Suizhai.Core\Suizhai.Core.csproj" />
+  </ItemGroup>
+
+</Project>

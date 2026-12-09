@@ -1,0 +1,462 @@
+<UserControl x:Class="Suizhai.Ui.ExcerptDetailView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:Suizhai.Ui"
+             xmlns:editor="clr-namespace:Suizhai.Ui.Editor"
+             Background="{DynamicResource PageBrush}"
+             SizeChanged="OnDetailSizeChanged">
+    <!-- 无界纸面阅读画布：48px 齐平工具栏 + 直连正文上沿的发丝进度与琥珀刻度 + 齐平双栏对照 -->
+    <UserControl.Resources>
+        <Style x:Key="ReadingEditor" TargetType="TextBox" BasedOn="{StaticResource PaperTextBox}">
+            <Setter Property="FontFamily" Value="{DynamicResource ReadingFont}" />
+            <Setter Property="FontSize" Value="{DynamicResource ReadingFontSize}" />
+            <Setter Property="TextBlock.LineHeight" Value="{DynamicResource ReadingLineHeight}" />
+            <Setter Property="Padding" Value="0,4,0,8" />
+        </Style>
+        <Style x:Key="StarButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="30" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsStarred}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource MarkerBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ReaderModeTab" TargetType="Button" BasedOn="{StaticResource WorkspaceTab}">
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Padding" Value="11,3" />
+        </Style>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <!-- 阅读工具栏：与左侧队列子栏严格统一 48px 高度，底边线完全贯通 -->
+        <Border DockPanel.Dock="Top" Height="48" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="36,0,22,0">
+            <DockPanel LastChildFill="False">
+                <!-- 左：紧凑分段胶囊（阅读 / 双栏对照 / 备注） -->
+                <Border DockPanel.Dock="Left" HorizontalAlignment="Left" Style="{StaticResource SegmentedTrack}"
+                        VerticalAlignment="Center" CornerRadius="9" Padding="2">
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="BodyJump" Style="{StaticResource ReaderModeTab}" Content="阅读" Tag="active"
+                                Click="OnJumpBody" ToolTip="原文优先流式阅读" AutomationProperties.Name="跳到正文" />
+                        <Button x:Name="TranslationJump" Style="{StaticResource ReaderModeTab}" Content="双栏对照"
+                                Visibility="{Binding HasTranslation, Converter={StaticResource BoolToVis}}"
+                                Click="OnJumpTranslation" ToolTip="宽屏左右齐平双栏对照查看原文与译文" AutomationProperties.Name="跳到译文" />
+                        <Button x:Name="NoteJump" Style="{StaticResource ReaderModeTab}" Content="备注"
+                                Click="OnJumpNote" ToolTip="查看或写备注" AutomationProperties.Name="查看或写备注" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 右：轻量保存状态 + 命中胶囊 + 翻译 + 星标 + 加入清单 + 更多 -->
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Status}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"
+                               VerticalAlignment="Center" Margin="0,0,10,0" MaxWidth="180" TextTrimming="CharacterEllipsis"
+                               AutomationProperties.LiveSetting="Polite">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Status}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding StatusIsError}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <Border x:Name="MatchBar" Background="{DynamicResource MarkerSoftBrush}" CornerRadius="13"
+                            Padding="10,2,4,2" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock x:Name="MatchText" Foreground="{DynamicResource WarnInkBrush}" FontSize="12" FontWeight="SemiBold"
+                                       VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+                            <Button Style="{StaticResource IconButton}" Content="&#xE70E;" FontSize="9" Width="22" Height="22" Margin="4,0,0,0"
+                                    Foreground="{DynamicResource WarnInkBrush}" ToolTip="上一处（Shift+F3）" AutomationProperties.Name="上一处命中" Click="OnPrevMatch" />
+                            <Button Style="{StaticResource IconButton}" Content="&#xE70D;" FontSize="9" Width="22" Height="22"
+                                    Foreground="{DynamicResource WarnInkBrush}" ToolTip="下一处（F3，或在搜索框按回车）" AutomationProperties.Name="下一处命中" Click="OnNextMatch" />
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsEditable, Converter={StaticResource BoolToVis}}">
+                        <Button x:Name="TranslateActionButton" Style="{StaticResource IconButton}" Width="30" Height="30"
+                                Content="&#xE8C1;" ToolTip="{Binding TranslateActionLabel}" AutomationProperties.Name="{Binding TranslateActionLabel}"
+                                Command="{Binding GenerateTranslationCommand}" Margin="0,0,2,0" />
+                        <Button x:Name="StarButton" Style="{StaticResource StarButton}" Content="{Binding StarGlyph}" ToolTip="{Binding StarTip}"
+                                AutomationProperties.Name="{Binding StarTip}" Command="{Binding ToggleStarCommand}" IsEnabled="{Binding CanActOnSaved}" />
+                        <Button Content="+ 加入清单" AutomationProperties.Name="加入素材清单" Style="{StaticResource SoftAccentButton}"
+                                Command="{Binding AddToMaterialListCommand}" Margin="6,0,4,0" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsEditable, Converter={StaticResource BoolToVis}, ConverterParameter=not}">
+                        <Button Style="{StaticResource GhostButton}" Content="彻底删除" Command="{Binding PurgeCommand}" Margin="0,0,6,0" />
+                        <Button Style="{StaticResource PrimaryButton}" Command="{Binding RestoreCommand}" MinHeight="28" Padding="12,3" Margin="0,0,4,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE7A7;" FontSize="11" Margin="0,1,6,0" />
+                                <TextBlock Text="恢复" FontSize="12.5" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <Button Style="{StaticResource IconButton}" Width="30" Height="30" Content="&#xE712;"
+                            ToolTip="更多摘录操作" AutomationProperties.Name="更多摘录操作" Click="OnDetailsMenu" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- 紧贴正文视口上沿的发丝阅读进度轨 + 高辨识度琥珀色搜索命中书签刻度 -->
+        <Grid DockPanel.Dock="Top" Height="12" Margin="0,-3,0,0" Visibility="{Binding Visibility, ElementName=ReadingProgress}">
+            <Slider x:Name="ReadingProgress" Style="{StaticResource HairlineReadingSlider}"
+                    Maximum="1" SmallChange="0.05" LargeChange="0.2"
+                    ValueChanged="OnSeekReading" ToolTip="悬停展开 · 拖动跳转到正文位置"
+                    AutomationProperties.Name="正文阅读进度" Visibility="Collapsed" />
+            <Canvas x:Name="HitTicksCanvas" Height="12" VerticalAlignment="Center" />
+        </Grid>
+
+        <!-- 错误提示条：仅出错时贴顶弹出，避免底部状态栏在窄窗下遮挡阅读区 -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource ErrorBackBrush}" BorderBrush="{DynamicResource ErrorInkBrush}"
+                BorderThickness="0,0,0,1" Padding="36,6,24,6"
+                Visibility="{Binding StatusIsError, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{Binding Status}" FontSize="12.5" TextWrapping="Wrap"
+                       Foreground="{DynamicResource ErrorInkBrush}" AutomationProperties.LiveSetting="Assertive" />
+        </Border>
+
+        <!-- 阅读主体：标题、元信息、正文、译文、备注严格共享同一垂直左锚线 -->
+        <ScrollViewer x:Name="ReadingScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      PreviewMouseWheel="OnReaderWheel" ScrollChanged="OnReadingScrollChanged">
+            <Grid x:Name="ReaderContainer" Margin="36,20,36,28" MaxWidth="700" HorizontalAlignment="Stretch">
+                <StackPanel>
+                    <!-- 完整标题与元信息（滚入长文深处时自动收起为 1 行精简标题，把最大垂直视野还给正文） -->
+                    <StackPanel x:Name="FullHeader">
+                        <TextBlock Text="{Binding ReadingTitle}" ToolTip="{Binding ReadingTitle}" FontSize="24" FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis" LineHeight="32" />
+                        <WrapPanel Margin="0,6,0,8">
+                            <TextBlock Text="{Binding Meta}" Foreground="{DynamicResource MutedBrush}" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <TextBlock Text="{Binding CountText}" Foreground="{DynamicResource MutedBrush}" FontSize="12.5" VerticalAlignment="Center"
+                                       Margin="0,0,10,0" Typography.NumeralAlignment="Tabular" />
+                            <Button Content="定位原文 ↗" AutomationProperties.Name="定位原文" Style="{StaticResource GhostButton}"
+                                    Visibility="{Binding CanOpenUrl, Converter={StaticResource BoolToVis}}"
+                                    Command="{Binding LocateOriginalCommand}" Foreground="{DynamicResource BrandBrush}"
+                                    FontSize="12.5" FontWeight="SemiBold" Padding="6,1" MinHeight="22" />
+                        </WrapPanel>
+                        <!-- 轻元信息条：首屏直接可见所属分类、颜色点、标签与关联数，点击一键展开整理区 -->
+                        <WrapPanel Margin="0,0,0,14">
+                            <Button x:Name="MetadataSummaryButton" Style="{StaticResource GhostButton}" Padding="7,2" MinHeight="24"
+                                    Margin="-7,0,6,2" Click="OnOpenOrganizeClick" ToolTip="展开或编辑分类、标签、颜色与关联"
+                                    AutomationProperties.Name="编辑分类、标签与关联">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,6,0"
+                                             Visibility="{Binding HasColorDot, Converter={StaticResource BoolToVis}}">
+                                        <Ellipse.Style>
+                                            <Style TargetType="Ellipse">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ColorLabel}" Value="1"><Setter Property="Fill" Value="{DynamicResource Label1Brush}" /></DataTrigger>
+                                                    <DataTrigger Binding="{Binding ColorLabel}" Value="2"><Setter Property="Fill" Value="{DynamicResource Label2Brush}" /></DataTrigger>
+                                                    <DataTrigger Binding="{Binding ColorLabel}" Value="3"><Setter Property="Fill" Value="{DynamicResource Label3Brush}" /></DataTrigger>
+                                                    <DataTrigger Binding="{Binding ColorLabel}" Value="4"><Setter Property="Fill" Value="{DynamicResource Label4Brush}" /></DataTrigger>
+                                                    <DataTrigger Binding="{Binding ColorLabel}" Value="5"><Setter Property="Fill" Value="{DynamicResource Label5Brush}" /></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Ellipse.Style>
+                                    </Ellipse>
+                                    <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE8B7;" FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,1,5,0" />
+                                    <TextBlock Text="{Binding CategoryName}" FontSize="12" Foreground="{DynamicResource InkSecondaryBrush}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <ItemsControl ItemsSource="{Binding TagChips}" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource Chip}" Margin="0,0,5,2" VerticalAlignment="Center" Cursor="Hand"
+                                                MouseLeftButtonUp="OnOpenOrganizeMouseUp" ToolTip="点击整理标签">
+                                            <TextBlock Text="{Binding StringFormat=#{0}}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Style="{StaticResource GhostButton}" Padding="6,2" MinHeight="22" FontSize="12"
+                                    Foreground="{DynamicResource MutedBrush}" Content="{Binding RelatedBadge}"
+                                    Visibility="{Binding HasRelated, Converter={StaticResource BoolToVis}}"
+                                    Click="OnOpenOrganizeClick" Margin="0,0,0,2" ToolTip="查看关联摘录" />
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <!-- 长文滚动时出现的 1 行精简标题条（点一下回到文首） -->
+                    <DockPanel x:Name="CompactHeader" Visibility="Collapsed" Margin="0,0,0,10" Background="Transparent"
+                               Cursor="Hand" ToolTip="点击回到文首" MouseLeftButtonUp="OnCompactHeaderClick">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}"
+                                   VerticalAlignment="Center" Margin="10,0,0,0" Typography.NumeralAlignment="Tabular" />
+                        <TextBlock Text="{Binding ReadingTitle}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"
+                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                    </DockPanel>
+
+                    <!-- 原文 + 译文（默认单栏原文优先；宽屏点「双栏对照」两侧对齐同一水平基线） -->
+                    <Grid x:Name="BodyAndTranslationGrid">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition x:Name="SplitGapColumn" Width="0" />
+                            <ColumnDefinition x:Name="SplitRightColumn" Width="0" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Border x:Name="BodySection" Grid.Row="0" Grid.Column="0">
+                            <StackPanel>
+                                <!-- 双栏模式下显示与右侧对等的「原文」微标签 -->
+                                <TextBlock x:Name="SplitOriginalLabel" Text="原文" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8" Visibility="Collapsed" />
+                                <editor:MarkupEditor x:Name="RichBody" Style="{StaticResource PaperRichTextBox}" Markdown="{Binding Body}" IsReadOnly="{Binding InTrash}"
+                                                     MinHeight="72" MaxHeight="520" DocumentPagePadding="0,2,0,8"
+                                                     VerticalScrollBarVisibility="Hidden"
+                                                     Placeholder="在这里写下要记住的内容。选中文字可以加粗、划重点；输入 # 加空格变成标题，- 加空格变成列表"
+                                                     PreviewKeyDown="OnBodyKeyDown"
+                                                     Visibility="{Binding IsSourceMode, Converter={StaticResource BoolToVis}, ConverterParameter=not}" />
+                                <TextBox x:Name="BodyBox" Style="{StaticResource ReadingEditor}" Text="{Binding Body, UpdateSourceTrigger=PropertyChanged}"
+                                         MinHeight="72" MaxHeight="520" VerticalScrollBarVisibility="Hidden"
+                                         IsReadOnly="{Binding InTrash}" ui:Placeholder.Text="源码：**加粗**、*斜体*、~~删除线~~、==划重点==、# 标题、- 列表、&gt; 引用"
+                                         ui:MarkupEditing.IsEnabled="True" PreviewKeyDown="OnBodyKeyDown"
+                                         Visibility="{Binding IsSourceMode, Converter={StaticResource BoolToVis}}">
+                                    <TextBox.ContextMenu>
+                                        <ContextMenu Opened="OnBodyMenuOpened">
+                                            <MenuItem Header="剪切" Command="ApplicationCommands.Cut" />
+                                            <MenuItem Header="复制" Command="ApplicationCommands.Copy" />
+                                            <MenuItem Header="粘贴" Command="ApplicationCommands.Paste" />
+                                            <Separator />
+                                            <MenuItem Header="加粗" InputGestureText="Ctrl+B" Click="OnBoldClick" />
+                                            <MenuItem Header="划重点" InputGestureText="Ctrl+H" Click="OnMarkClick" />
+                                            <MenuItem Header="插入摘录引用" InputGestureText="[[" Click="OnInsertRef" />
+                                            <MenuItem x:Name="PasteImageItem" Header="粘贴图片" Click="OnPasteImage" />
+                                            <Separator />
+                                            <MenuItem x:Name="SplitMenuItem" Header="把选中的文字拆成新摘录" Click="OnSplitClick" />
+                                            <MenuItem Header="回到排版视图" Click="OnSourceToggleClick" />
+                                        </ContextMenu>
+                                    </TextBox.ContextMenu>
+                                </TextBox>
+                                <!-- 图片附件 -->
+                                <ItemsControl ItemsSource="{Binding Images}" Margin="0,12,0,0"
+                                              Visibility="{Binding HasImages, Converter={StaticResource BoolToVis}}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Margin="0,0,10,10" Padding="4" Cursor="Hand" ToolTip="{Binding Tip}" BorderThickness="1"
+                                                    BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource SurfaceBrush}"
+                                                    Command="{Binding DataContext.OpenImageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}">
+                                                <Button.ContextMenu>
+                                                    <ContextMenu>
+                                                        <MenuItem Header="放大查看" Command="{Binding PlacementTarget.Command, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                                  CommandParameter="{Binding}" />
+                                                        <MenuItem Header="从这条摘录里去掉" Click="OnRemoveImage" />
+                                                    </ContextMenu>
+                                                </Button.ContextMenu>
+                                                <Image Source="{Binding FileName, Converter={StaticResource Thumbnail}, ConverterParameter=320}" MaxHeight="160" MaxWidth="280"
+                                                       Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 译文区：单栏时单层干净折叠卡；双栏时隐藏外层折叠头、显示对等「译文」微标签，与左侧原文首行齐平；非回收站可直接编辑并自动保存 -->
+                        <StackPanel x:Name="TranslationContainer" Grid.Row="1" Grid.Column="0" Margin="0,18,0,0">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding HasTranslation}" Value="False" />
+                                                <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="{x:Null}" />
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <DockPanel x:Name="SplitTranslationLabel" Margin="14,0,0,8" Visibility="Collapsed">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Style="{StaticResource GhostButton}" Content="{Binding TranslateActionLabel}" FontSize="11.5"
+                                            Padding="6,1" MinHeight="20" Command="{Binding GenerateTranslationCommand}"
+                                            Visibility="{Binding IsEditable, Converter={StaticResource BoolToVis}}" />
+                                    <Button Style="{StaticResource GhostButton}" Content="复制译文" FontSize="11.5"
+                                            Padding="6,1" MinHeight="20" Command="{Binding CopyTranslationCommand}"
+                                            Visibility="{Binding HasTranslation, Converter={StaticResource BoolToVis}}" />
+                                </StackPanel>
+                                <TextBlock Text="译文" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"
+                                           VerticalAlignment="Center" />
+                            </DockPanel>
+                            <Border x:Name="TranslationCard" Background="{DynamicResource CanvasBrush}" BorderBrush="{DynamicResource LineBrush}"
+                                    BorderThickness="1" CornerRadius="11" Padding="14,10,14,10">
+                                <StackPanel>
+                                    <DockPanel x:Name="TranslationSingleHeader" Margin="0,0,0,4">
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Style="{StaticResource GhostButton}" Content="{Binding TranslateActionLabel}" FontSize="12"
+                                                    Padding="6,1" MinHeight="22" Command="{Binding GenerateTranslationCommand}"
+                                                    Visibility="{Binding IsEditable, Converter={StaticResource BoolToVis}}" />
+                                            <Button Style="{StaticResource GhostButton}" Content="复制" FontSize="12"
+                                                    Padding="6,1" MinHeight="22" Command="{Binding CopyTranslationCommand}"
+                                                    Visibility="{Binding HasTranslation, Converter={StaticResource BoolToVis}}" />
+                                            <Button x:Name="SplitToggleLink" Style="{StaticResource GhostButton}"
+                                                    Content="双栏对照 →" FontSize="12" Foreground="{DynamicResource BrandBrush}"
+                                                    Padding="6,1" MinHeight="22" Click="OnToggleSplitClick" />
+                                        </StackPanel>
+                                        <TextBlock Text="译文" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"
+                                                   VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <TextBox x:Name="TranslationBox" Text="{Binding Translation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             IsReadOnly="{Binding InTrash}" AcceptsReturn="True"
+                                             Style="{StaticResource PaperTextBox}" MaxHeight="380" Padding="0,0,0,4"
+                                             FontFamily="{DynamicResource ReadingFont}" FontSize="{DynamicResource ReadingFontSize}"
+                                             TextBlock.LineHeight="{DynamicResource ReadingLineHeight}"
+                                             Foreground="{DynamicResource InkSecondaryBrush}"
+                                             ui:Placeholder.Text="直接输入或修改译文，停顿后自动保存"
+                                             AutomationProperties.Name="译文" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- 备注卡片 -->
+                    <Border x:Name="NoteFrame" Background="{DynamicResource NoteBackBrush}" BorderBrush="{DynamicResource LineBrush}"
+                            BorderThickness="1" CornerRadius="11" Padding="14,10,14,8" Margin="0,16,0,0">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding Note}" Value="" />
+                                            <Condition Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="{x:Null}" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE70F;" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" />
+                                <TextBlock Text="备注" Style="{StaticResource FieldLabel}" Margin="6,0,0,0" />
+                            </StackPanel>
+                            <TextBox x:Name="NoteBox" Style="{StaticResource PaperTextBox}" MinHeight="44" MaxHeight="160" Padding="0,2,0,4"
+                                     Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding InTrash}"
+                                     ui:Placeholder.Text="写下你的想法、出处或待办；输入 [[ 可以引用别的摘录" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 分类、标签、颜色与关联（默认折叠保留标题栏，上方加 1px 淡分隔线清晰过渡长文底边） -->
+                    <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,18,0,0" Padding="0,12,0,0">
+                        <Expander x:Name="OrganizePanel" Header="分类、标签与关联"
+                                  Style="{StaticResource ReadingSection}" IsExpanded="{Binding IsNew, Mode=OneWay}">
+                        <Border Background="{DynamicResource CanvasBrush}" CornerRadius="11" Padding="16,12" Margin="0,6,0,0">
+                            <StackPanel>
+                                <TextBlock Text="分类" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" DisplayMemberPath="DisplayName"
+                                          HorizontalAlignment="Left" MinWidth="180" Margin="0,4,0,10" IsEnabled="{Binding IsEditable}"
+                                          AutomationProperties.Name="选择分类" />
+                                <TextBlock Text="标签" Style="{StaticResource FieldLabel}" />
+                                <ui:TagInput Text="{Binding Tags}" IsReadOnly="{Binding InTrash}" Margin="0,4,0,10"
+                                             Placeholder="输入标签后按回车" />
+                                <StackPanel Visibility="{Binding CanActOnSaved, Converter={StaticResource BoolToVis}}" Margin="0,0,0,8">
+                                    <TextBlock Text="颜色标签（Ctrl+1~5，Ctrl+0 去掉）" Style="{StaticResource FieldLabel}" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,2" IsEnabled="{Binding IsEditable}">
+                                        <StackPanel.Resources>
+                                            <Style x:Key="DetailSwatch" TargetType="Button" BasedOn="{StaticResource IconButton}">
+                                                <Setter Property="Width" Value="28" />
+                                                <Setter Property="Height" Value="28" />
+                                                <Setter Property="Margin" Value="0,0,4,0" />
+                                                <Setter Property="Command" Value="{Binding SetColorLabelCommand}" />
+                                            </Style>
+                                        </StackPanel.Resources>
+                                        <Button Style="{StaticResource DetailSwatch}" CommandParameter="1" ToolTip="红色" AutomationProperties.Name="标为红色">
+                                            <Ellipse Width="12" Height="12" Fill="{DynamicResource Label1Brush}" />
+                                        </Button>
+                                        <Button Style="{StaticResource DetailSwatch}" CommandParameter="2" ToolTip="橙色" AutomationProperties.Name="标为橙色">
+                                            <Ellipse Width="12" Height="12" Fill="{DynamicResource Label2Brush}" />
+                                        </Button>
+                                        <Button Style="{StaticResource DetailSwatch}" CommandParameter="3" ToolTip="黄色" AutomationProperties.Name="标为黄色">
+                                            <Ellipse Width="12" Height="12" Fill="{DynamicResource Label3Brush}" />
+                                        </Button>
+                                        <Button Style="{StaticResource DetailSwatch}" CommandParameter="4" ToolTip="绿色" AutomationProperties.Name="标为绿色">
+                                            <Ellipse Width="12" Height="12" Fill="{DynamicResource Label4Brush}" />
+                                        </Button>
+                                        <Button Style="{StaticResource DetailSwatch}" CommandParameter="5" ToolTip="蓝色" AutomationProperties.Name="标为蓝色">
+                                            <Ellipse Width="12" Height="12" Fill="{DynamicResource Label5Brush}" />
+                                        </Button>
+                                        <Button Style="{StaticResource DetailSwatch}" CommandParameter="0" ToolTip="去掉颜色标签" AutomationProperties.Name="去掉颜色标签">
+                                            <Ellipse Width="12" Height="12" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.3" />
+                                        </Button>
+                                    </StackPanel>
+                                </StackPanel>
+                                <StackPanel Margin="0,6,0,0">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding CanActOnSaved}" Value="False">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" FontSize="12.5" MinHeight="24" Padding="6,1"
+                                                Command="{Binding AddLinkCommand}" Visibility="{Binding IsEditable, Converter={StaticResource BoolToVis}}"
+                                                ToolTip="搜索并关联一条摘录，两边都会显示。也可以在正文、备注里输入 [[ 插入对另一条摘录的引用">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE710;" FontSize="10" Margin="0,1,6,0" />
+                                                <TextBlock Text="关联摘录" />
+                                            </StackPanel>
+                                        </Button>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="2,0,0,0">
+                                            <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE71B;" FontSize="13" Foreground="{DynamicResource MutedBrush}" />
+                                            <TextBlock Text="关联" Foreground="{DynamicResource MutedBrush}" FontSize="12.5" Margin="6,0,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <ItemsControl ItemsSource="{Binding Related}" Margin="0,4,0,0" MaxHeight="132">
+                                        <ItemsControl.Template>
+                                            <ControlTemplate TargetType="ItemsControl">
+                                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                                    <ItemsPresenter />
+                                                </ScrollViewer>
+                                            </ControlTemplate>
+                                        </ItemsControl.Template>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <DockPanel Margin="0,1">
+                                                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" FontSize="9" Width="24" Height="24"
+                                                            ToolTip="取消关联" AutomationProperties.Name="取消关联" Visibility="{Binding UnlinkVisibility}"
+                                                            Command="{Binding DataContext.UnlinkCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                                    <Border DockPanel.Dock="Left" Style="{StaticResource Chip}" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                        <TextBlock Text="{Binding KindText}" />
+                                                    </Border>
+                                                    <Button Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left" Padding="4,2" MinHeight="26" FontSize="13"
+                                                            ToolTip="{Binding Meta}" Command="{Binding DataContext.OpenRelatedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}">
+                                                        <TextBlock Text="{Binding Preview}" TextTrimming="CharacterEllipsis" />
+                                                    </Button>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <TextBlock Text="网页链接" Style="{StaticResource FieldLabel}" Margin="0,10,0,4" />
+                                <TextBox x:Name="SourceUrlBox" Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding InTrash}"
+                                         ui:Placeholder.Text="添加网址" />
+                            </StackPanel>
+                        </Border>
+                    </Expander>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

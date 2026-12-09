@@ -1,0 +1,154 @@
+<UserControl x:Class="Suizhai.Ui.ReviewSessionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 回顾模式（DataContext 是 ReviewSessionViewModel）：盖住整个摘录库的一张卡片 -->
+    <UserControl.Resources>
+        <Style x:Key="KeyHint" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CanvasBrush}" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="5,0,5,1" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextElement.FontSize" Value="11" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource MutedBrush}" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Background="{DynamicResource CanvasBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- 顶部：进度和关闭 -->
+        <DockPanel Margin="24,4,16,0" Height="40">
+            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="&#xE711;" FontSize="12" ToolTip="结束回顾（Esc）"
+                    AutomationProperties.Name="结束回顾" Command="{Binding CloseCommand}" />
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE81C;" Foreground="{DynamicResource BrandBrush}" Margin="0,1,8,0" />
+                <TextBlock Text="回顾" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Progress}" Foreground="{DynamicResource MutedBrush}" FontSize="12.5" Margin="12,1,0,0"
+                           VerticalAlignment="Center" Typography.NumeralAlignment="Tabular" />
+            </StackPanel>
+        </DockPanel>
+
+        <Grid Grid.Row="1" Margin="24,0,24,24">
+            <ProgressBar Height="3" VerticalAlignment="Top" Maximum="1" Value="{Binding ProgressValue, Mode=OneWay}" MaxWidth="760"
+                         Foreground="{DynamicResource BrandBrush}" Background="{DynamicResource LineBrush}" BorderThickness="0" />
+
+            <!-- 纯白浮卡回顾面 -->
+            <Border MaxWidth="760" Margin="0,18,0,0" VerticalAlignment="Top" MinHeight="320" Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource ElevatedLineBrush}" BorderThickness="1" CornerRadius="14" Padding="32,26,32,22"
+                    Visibility="{Binding Finished, Converter={StaticResource BoolToVis}, ConverterParameter=not}">
+                <DockPanel>
+                    <!-- 正面：来源、备注 -->
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Text="{Binding SourceTitle}" FontSize="19" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding SourceMeta}" FontSize="12.5" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,0"
+                                   TextWrapping="Wrap" />
+                        <Border Background="{DynamicResource NoteBackBrush}" CornerRadius="8" Padding="14,10" Margin="0,16,0,0">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Note}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <StackPanel>
+                                <TextBlock Text="备注" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
+                                <TextBlock Text="{Binding Note}" TextWrapping="Wrap" FontSize="14" LineHeight="22" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- 底部按钮 -->
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,18,0,0">
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                            <Button Style="{StaticResource GhostButton}" FontSize="12.5" Content="在摘录库里打开" Command="{Binding OpenInLibraryCommand}" />
+                            <Button Style="{StaticResource GhostButton}" FontSize="12.5" Content="撤回上一张" Command="{Binding UndoCommand}"
+                                    ToolTip="Ctrl+Z" Visibility="{Binding CanUndo, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                        <Grid>
+                        <!-- 翻过来之后：按 1 / 2 / 3 自然顺序排布 -->
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                                    Visibility="{Binding Revealed, Converter={StaticResource BoolToVis}}">
+                            <Button Command="{Binding AgainCommand}" ToolTip="明天再出现">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="再看看" />
+                                    <TextBlock Text="（明天）" Opacity="0.72" FontSize="12" Margin="2,1,0,0" />
+                                    <Border Style="{StaticResource KeyHint}"><TextBlock Text="1" /></Border>
+                                </StackPanel>
+                            </Button>
+                            <Button Margin="8,0,0,0" Style="{StaticResource PrimaryButton}" Command="{Binding RememberCommand}"
+                                    ToolTip="{Binding RememberHint}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="记住了" />
+                                    <TextBlock Text="{Binding RememberHint, StringFormat=（{0}）}" Opacity="0.85" FontSize="12" Margin="4,1,0,0" />
+                                    <Border Style="{StaticResource KeyHint}" Background="#33FFFFFF">
+                                        <TextBlock Text="2" Foreground="{DynamicResource OnBrandBrush}" />
+                                    </Border>
+                                </StackPanel>
+                            </Button>
+                            <Button Margin="8,0,0,0" Command="{Binding StopCommand}" ToolTip="移出回顾，以后不再出现">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="不再回顾" />
+                                    <Border Style="{StaticResource KeyHint}"><TextBlock Text="3" /></Border>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <Button HorizontalAlignment="Right" Style="{StaticResource PrimaryButton}" Command="{Binding RevealCommand}"
+                                Visibility="{Binding Revealed, Converter={StaticResource BoolToVis}, ConverterParameter=not}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="显示正文" />
+                                <Border Style="{StaticResource KeyHint}" Background="#33FFFFFF">
+                                    <TextBlock Text="空格" Foreground="{DynamicResource OnBrandBrush}" />
+                                </Border>
+                            </StackPanel>
+                        </Button>
+                        </Grid>
+                    </DockPanel>
+
+                    <!-- 背面：正文与可选双语译文 -->
+                    <Grid Margin="0,16,0,0" MinHeight="120" MaxHeight="460">
+                        <DockPanel Visibility="{Binding Revealed, Converter={StaticResource BoolToVis}}">
+                            <Border DockPanel.Dock="Bottom" Background="{DynamicResource CanvasBrush}" BorderBrush="{DynamicResource LineBrush}"
+                                    BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,12,0,0"
+                                    Visibility="{Binding HasTranslation, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <TextBlock Text="译文" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4" />
+                                    <TextBlock Text="{Binding Translation}" TextWrapping="Wrap" FontFamily="{DynamicResource ReadingFont}"
+                                               FontSize="{DynamicResource ReadingFontSize}" LineHeight="{DynamicResource ReadingLineHeight}"
+                                               Foreground="{DynamicResource InkSecondaryBrush}" MaxHeight="140" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+                            <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+                                <FlowDocumentScrollViewer x:Name="BodyView" VerticalScrollBarVisibility="Auto" IsToolBarVisible="False"
+                                                          Focusable="False" />
+                            </Border>
+                        </DockPanel>
+                        <TextBlock Text="先回想一下这段摘录说了什么，再按空格看正文。" Foreground="{DynamicResource MutedBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13.5"
+                                   Visibility="{Binding Revealed, Converter={StaticResource BoolToVis}, ConverterParameter=not}" />
+                    </Grid>
+                </DockPanel>
+            </Border>
+
+            <!-- 做完了 -->
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Visibility="{Binding Finished, Converter={StaticResource BoolToVis}}">
+                <TextBlock Style="{StaticResource IconGlyph}" Text="&#xE73E;" FontSize="34" Foreground="{DynamicResource BrandBrush}"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="{Binding FinishedTitle}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,14,0,0" />
+                <TextBlock Text="{Binding FinishedText}" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" Margin="0,8,0,0"
+                           TextWrapping="Wrap" MaxWidth="420" TextAlignment="Center" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,20,0,0">
+                    <Button Content="撤回上一张" Command="{Binding UndoCommand}" Margin="0,0,8,0"
+                            Visibility="{Binding CanUndo, Converter={StaticResource BoolToVis}}" />
+                    <Button Content="回到摘录库" Style="{StaticResource PrimaryButton}" Command="{Binding CloseCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

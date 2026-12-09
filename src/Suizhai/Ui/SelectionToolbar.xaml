@@ -1,0 +1,82 @@
+<Window x:Class="Suizhai.Ui.SelectionToolbar"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="随摘 · 划词工具条"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" SizeToContent="WidthAndHeight"
+        ShowInTaskbar="False" ShowActivated="False" Topmost="True" Focusable="False"
+        FontFamily="{StaticResource UiFont}" FontSize="13"
+        WindowStartupLocation="Manual" Left="-32000" Top="-32000">
+    <Window.Resources>
+        <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+        <!-- 悬浮岛式轻胶囊按钮：延续空气感暖白浮卡与松青轻悬停语法 -->
+        <Style x:Key="ToolButton" TargetType="Button">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="9,6">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BrandSoftBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource InfoInkBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PressedBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="Icon" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="Foreground" Value="{DynamicResource BrandBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,1,6,0" />
+        </Style>
+    </Window.Resources>
+
+    <!-- 外层留白给柔和阴影，主体用纯净 SurfaceBrush + 12px 圆角浮卡 -->
+    <Border Margin="10" CornerRadius="12" Background="{DynamicResource SurfaceBrush}"
+            BorderBrush="{DynamicResource ElevatedLineBrush}" BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.18" Direction="270" />
+        </Border.Effect>
+        <Grid Margin="4">
+            <StackPanel Orientation="Horizontal" x:Name="ActionsPanel">
+                <StackPanel x:Name="ButtonsPanel" Orientation="Horizontal" />
+                <Border Width="1" Background="{DynamicResource LineBrush}" Margin="4,7" />
+                <Button Style="{StaticResource ToolButton}" Click="OnClose" ToolTip="关闭（Esc 或点别处也会关闭）">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE711;" Margin="0,1,0,0" FontSize="11"
+                               Foreground="{DynamicResource MutedBrush}" />
+                </Button>
+            </StackPanel>
+
+            <StackPanel x:Name="CategoryPanel" Orientation="Horizontal" Visibility="Collapsed">
+                <Button Style="{StaticResource ToolButton}" Click="OnCategoryBack" ToolTip="返回">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE72B;" Margin="0,1,0,0" FontSize="11"
+                               Foreground="{DynamicResource MutedBrush}" />
+                </Button>
+                <TextBlock Text="存到" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="2,0,6,0" />
+                <StackPanel x:Name="CategoryButtons" Orientation="Horizontal" />
+            </StackPanel>
+
+            <StackPanel x:Name="MessagePanel" Orientation="Horizontal" Visibility="Collapsed" Margin="10,6,12,6">
+                <TextBlock x:Name="MessageIcon" Style="{StaticResource Icon}" Text="&#xE73E;" />
+                <TextBlock x:Name="MessageText" Foreground="{DynamicResource InkBrush}" VerticalAlignment="Center"
+                           MaxWidth="360" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>
