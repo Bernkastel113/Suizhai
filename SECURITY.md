@@ -4,13 +4,18 @@
 
 ## 1. 隐私与网络边界
 
-- **默认零联网**：未开启「划词翻译」时，随摘不会发起任何网络请求，不含遥测、统计或静默更新检查。
+- **默认零联网**：默认不发起任何后台网络请求，不含遥测、统计或静默更新检查；仅在用户主动开启并使用「划词翻译」，或在「设置 → 关于」手动点击「检查更新」时发起按需请求。
 - **可选翻译的严格约束**（见 `src/Suizhai/Translation/TranslationClient.cs`）：
   - 仅在用户主动点击「翻译」「生成译文」或「测试连接」时发送请求；
   - 远程地址强制 HTTPS，仅本机回环地址（`localhost` / `127.0.0.1`）允许 HTTP，禁用自动重定向与 Cookie；
   - API Key 使用 Windows DPAPI（`ProtectedData`，`CurrentUser` 作用域）并与规范化接口地址绑定加密保存；修改接口地址后无法解密旧 Key；
   - 错误提示与诊断日志绝不输出 Key、请求正文或服务端原始响应体；单次响应读取严格限流 2 MB。
 - **诊断日志脱敏**（见 `src/Suizhai.Core/DiagnosticLog.cs` 与 `src/Suizhai/App.xaml.cs`）：只记录事件类别、异常类型、栈帧方法名和耗时，不写入摘录正文、剪贴板内容、窗口标题、URL 或异常消息正文。
+- **可选手动版本更新的安全边界**（见 `src/Suizhai.Core/Update/UpdatePackage.cs` 与 `src/Suizhai/Update/UpdateService.cs`）：
+  - 仅在用户于「设置 → 关于」手动点击「检查更新 / 下载并更新」时请求 GitHub Releases；
+  - 强制标准 HTTPS（443 端口）且锁定 GitHub 官方发布域名白名单（`api.github.com`、`github.com`、`objects.githubusercontent.com`、`release-assets.githubusercontent.com`），禁用自动重定向并逐跳校验目标地址与目标仓库前缀；
+  - 强制校验 `SHA256SUMS.txt` 中的更新包 ZIP 哈希与解压后 `Suizhai.exe` 哈希，并验证 Windows x64 PE 头部；
+  - 解压实施流式字节上限（防 Zip Bomb）、拒绝路径穿越与重复条目、只放行白名单顶层文件，绝不写入 `data/` 目录；替换前自动备份数据库，先同盘落盘 `.new` 再原子切换，失败自动回滚。
 
 ## 2. 全局钩子与剪贴板安全审计
 

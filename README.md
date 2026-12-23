@@ -30,7 +30,7 @@
 - **双语对照与可选翻译**：默认完全关闭联网；手动在「设置 → 翻译」配置 OpenAI 兼容接口（支持本地 Ollama / LM Studio，API Key 通过 Windows DPAPI 加密绑定接口地址）后，支持划词翻译、设置页「测试连接」、摘录库内一键补译/直接编辑译文，宽屏下自动开启原文/译文左右齐平双栏对照。
 - **极速检索与知识回顾**：基于 SQLite FTS5 Trigram 全文索引，支持 `Ctrl+Alt+F` 全局快速搜索（带星标/双语筛选、译文预览、`Ctrl+T` 复制译文、选中部分粘贴回原窗口）；内置 `tag:`、`in:`、`from:`、`color:`、`is:bilingual`、`after:` 等组合语法，以及 `1 → 3 → 7 → 15 → 30 → 60` 天间隔回顾模式。
 - **素材清单与全量带走**：支持多选加入多份素材清单、快速保存「连续收集锁定清单」、拖拽重排与一键复制 Markdown；支持实时单向同步到 Obsidian 等笔记文件夹（保留用户手工修改，自动生成块引用），支持 Markdown / HTML 读书笔记 / CSV / Anki / 全量 JSON 导出，以及 Kindle、微信读书、CSV、Markdown 与跨库合并导入。
-- **可靠的数据安全**：单目录便携架构（所有数据保存在程序旁边的 `data/` 目录），自动每日增量备份与第二备份位置（U 盘 / 网盘同步目录）镜像备份，全部遵循本地优先与可逆撤销设计。
+- **可靠的数据安全与内置更新**：单目录便携架构（所有数据保存在程序旁边的 `data/` 目录），自动每日增量备份与第二备份位置（U 盘 / 网盘同步目录）镜像备份；「设置 → 关于」支持手动检查更新、SHA-256 校验与一键原地安全升级（自动备份并保留全部数据）。
 
 ---
 
@@ -40,7 +40,7 @@
 1. 前往 [GitHub Releases](https://github.com/Bernkastel113/Suizhai/releases) 下载最新的 `Suizhai-v*-win-x64.zip` 与 `SHA256SUMS.txt`。
 2. 校验文件哈希（PowerShell）：
    ```powershell
-   Get-FileHash .\Suizhai-v2.2.1-win-x64.zip -Algorithm SHA256
+   Get-FileHash .\Suizhai-v2.3.0-win-x64.zip -Algorithm SHA256
    ```
 3. 将压缩包解压到**普通可写目录**（例如 `D:\Tools\随摘`，避免放在 `C:\Program Files` 或网盘同步目录），双击 `Suizhai.exe` 即可运行，无需预先安装 .NET 运行时。
 
@@ -61,7 +61,7 @@
 git clone https://github.com/Bernkastel113/Suizhai.git
 cd Suizhai
 
-# 运行全部单元测试（Core + WPF，470 项）
+# 运行全部单元测试（Core + WPF，496 项）
 dotnet test .\Suizhai.sln
 
 # 可选：运行真实 WPF 桌面窗口交互冒烟测试
@@ -90,8 +90,8 @@ powershell -ExecutionPolicy Bypass -File .\tools\publish.ps1 -PackZip
 │   ├── Suizhai.Core/        # 跨界面纯核心库：SQLite 存储、FTS5 搜索、Markdown 解析/写回、导入导出、备份、笔记同步
 │   └── Suizhai/             # Windows WPF 桌面端：MVVM 视图模型、富文本编辑器、UIA 独立进程抓取、离线 OCR、划词工具条、双主题控件
 ├── tests/
-│   ├── Suizhai.Core.Tests/  # Core 层单元测试与回归测试（278 项）
-│   └── Suizhai.Tests/       # WPF 编辑器、主题 WCAG AA 对比度、翻译、ViewModel 与交互窗口冒烟测试（192 项）
+│   ├── Suizhai.Core.Tests/  # Core 层单元测试与回归测试（291 项）
+│   └── Suizhai.Tests/       # WPF 编辑器、主题 WCAG AA 对比度、翻译、更新、ViewModel 与交互窗口冒烟测试（205 项）
 ├── tools/
 │   ├── publish.ps1          # 测试门禁 + Release ReadyToRun 打包 + ZIP / SHA-256 生成脚本
 │   └── perf.ps1             # 万级数据与长文编辑性能回归脚本
@@ -105,7 +105,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\publish.ps1 -PackZip
 
 ## 隐私与安全承诺
 
-- **默认不联网**：不设账号、不遥测、不强制检查更新；仅当用户主动开启并点击翻译时，才将当前选中/待译正文发送至用户自行配置的接口。
+- **默认不联网**：不设账号、不遥测、不静默检查更新；仅当用户主动开启并点击翻译，或在「设置 → 关于」手动点击「检查更新」时才会发起按需 HTTPS 请求。
 - **不记录正文日志**：诊断日志只记录时间戳、事件名、程序名、异常类型与耗时，绝不记录摘录正文、网址、剪贴板内容或 API Key。
 - **透明的钩子与权限边界**：详见 [SECURITY.md](SECURITY.md)。
 

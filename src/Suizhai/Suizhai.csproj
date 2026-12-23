@@ -27,7 +27,7 @@
     <RepositoryUrl>https://github.com/Bernkastel113/Suizhai</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <NeutralResourcesLanguage>zh-CN</NeutralResourcesLanguage>
-    <Version>2.2.1</Version>
+    <Version>2.3.0</Version>
     <!-- WPF0001：Fluent 主题在 .NET 10 中仍标记为实验性；
          WFO0003：DPI 由 WPF 通过清单声明，WinForms 只用来显示托盘图标 -->
     <NoWarn>$(NoWarn);WPF0001;WFO0003</NoWarn>
