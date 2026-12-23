@@ -126,7 +126,14 @@ internal sealed class CaptureCoordinator : IDisposable
             _hideOverlays();
             await Task.Delay(80);
 
-            var snip = await Ocr.ScreenSnipper.SelectAsync();
+            Ocr.ScreenSnipper.Snip? snip;
+            try { snip = await Ocr.ScreenSnipper.SelectAsync(); }
+            catch (Exception ex)
+            {
+                _services.Log.Event("ocr", "snip-error " + ex.GetType().Name);
+                _showTip("截图识字无法启动", "截取屏幕画面失败，请重试或查看诊断日志。");
+                return;
+            }
             if (snip is null) return;
             await Task.Delay(30); // 等框选层关掉，再判断选区下面是哪个窗口
             var source = SourceWindow.FromPoint(snip.Center);

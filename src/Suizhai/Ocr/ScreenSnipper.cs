@@ -74,14 +74,14 @@ internal static class ScreenSnipper
     }
 
     /// <summary>截取一块显示器的画面（物理像素）。</summary>
-    static BitmapSource? CaptureScreen(RECT bounds)
+    internal static BitmapSource? CaptureScreen(RECT bounds)
     {
         int w = bounds.Right - bounds.Left, h = bounds.Bottom - bounds.Top;
         if (w <= 0 || h <= 0) return null;
         using var bmp = new System.Drawing.Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppRgb);
         using (var g = System.Drawing.Graphics.FromImage(bmp))
             g.CopyFromScreen(bounds.Left, bounds.Top, 0, 0, new System.Drawing.Size(w, h),
-                System.Drawing.CopyPixelOperation.SourceCopy | System.Drawing.CopyPixelOperation.CaptureBlt);
+                System.Drawing.CopyPixelOperation.SourceCopy);
         var hbitmap = bmp.GetHbitmap();
         try
         {
