@@ -40,7 +40,7 @@
 1. 前往 [GitHub Releases](https://github.com/Bernkastel113/Suizhai/releases) 下载最新的 `Suizhai-v*-win-x64.zip` 与 `SHA256SUMS.txt`。
 2. 校验文件哈希（PowerShell）：
    ```powershell
-   Get-FileHash .\Suizhai-v2.2.0-win-x64.zip -Algorithm SHA256
+   Get-FileHash .\Suizhai-v2.2.1-win-x64.zip -Algorithm SHA256
    ```
 3. 将压缩包解压到**普通可写目录**（例如 `D:\Tools\随摘`，避免放在 `C:\Program Files` 或网盘同步目录），双击 `Suizhai.exe` 即可运行，无需预先安装 .NET 运行时。
 
