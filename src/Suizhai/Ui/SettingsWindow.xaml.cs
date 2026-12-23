@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -12,7 +11,7 @@ namespace Suizhai.Ui;
 /// <summary>
 /// 设置窗口：左侧分页（可搜索），每一项改动立即生效并保存，没有"保存 / 取消"。
 /// 快捷键在离开输入框时生效（注册失败就退回原来的组合）；排除程序列表在离开输入框时生效。
-/// 各标签页逻辑按职责拆分为 Appearance / Capture / Translation / Data 四个局部文件。
+/// 各标签页逻辑按职责拆分为 Appearance / Capture / Translation / Data / Update 五个局部文件。
 /// </summary>
 public partial class SettingsWindow : Window
 {
@@ -102,9 +101,7 @@ public partial class SettingsWindow : Window
         LoadAutoBackupSettings();
         UpdateMirrorStatus();
 
-        var version = typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?.Split('+')[0]
-                      ?? typeof(App).Assembly.GetName().Version?.ToString(3);
-        VersionText.Text = $"版本 {version}";
+        VersionText.Text = $"版本 {Update.UpdateService.ReadCurrentVersion()}";
         ManualButton.IsEnabled = File.Exists(ManualPath);
 
         ShowPage(0);
@@ -113,6 +110,7 @@ public partial class SettingsWindow : Window
         {
             _closed = true;
             _translationTestCts?.Cancel();
+            _updateCts?.Cancel();
             App.Current.RegisterHotkeysFromSettings();
         };
         ContentRendered += (_, _) => WindowHelper.FitAndCenter(this);
@@ -264,6 +262,28 @@ public partial class SettingsWindow : Window
 
     protected override void OnClosing(CancelEventArgs e)
     {
+        if (App.Current.IsExiting)
+        {
+            _updateCts?.Cancel();
+            base.OnClosing(e);
+            return;
+        }
+        if (_applyingUpdate)
+        {
+            e.Cancel = true;
+            return;
+        }
+        if (_downloadingUpdate)
+        {
+            var answer = MessageBox.Show(this, "正在下载更新包，关闭设置窗口会取消本次下载，确定关闭吗？", "随摘 · 版本更新",
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+            if (answer != MessageBoxResult.Yes)
+            {
+                e.Cancel = true;
+                return;
+            }
+            _updateCts?.Cancel();
+        }
         // 正在编辑的排除列表、快捷键：关窗口时也生效
         if (ExcludedBox.IsKeyboardFocusWithin) ApplyToolbar();
         if (IsEditingHotkey) ApplyHotkeys();

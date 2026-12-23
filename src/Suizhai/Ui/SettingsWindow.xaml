@@ -535,7 +535,7 @@
                                 </StackPanel>
                             </DockPanel>
                             <Border Background="{DynamicResource BrandSoftBrush}" CornerRadius="8" Padding="10,5" HorizontalAlignment="Left" Margin="0,0,0,12">
-                                <TextBlock Text="纯本地运行 · 无需账号 · 不联网 · 诊断日志不记录正文" FontSize="12" FontWeight="SemiBold"
+                                <TextBlock Text="纯本地运行 · 无需账号 · 默认不联网 · 诊断日志不记录正文" FontSize="12" FontWeight="SemiBold"
                                            Foreground="{DynamicResource InfoInkBrush}" />
                             </Border>
                             <TextBlock Style="{StaticResource Hint}" FontSize="13.5" Foreground="{DynamicResource InkSecondaryBrush}" LineHeight="22"
@@ -549,6 +549,37 @@
                                 <Button Content="GitHub 主页" Padding="12,5" Margin="0,0,8,6" Click="OnOpenRepository" />
                                 <Button Content="反馈问题" Padding="12,5" Margin="0,0,8,6" Click="OnOpenIssues" />
                             </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource SettingsCard}">
+                        <StackPanel Style="{StaticResource Section}" ui:SettingsSearch.Title="检查更新与版本升级"
+                                    ui:SettingsSearch.Keywords="更新 升级 新版本 下载 自动更新 检查更新 GitHub Release SHA256">
+                            <TextBlock Text="版本更新" Style="{StaticResource SectionHeading}" />
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,12"
+                                       Text="随摘默认不联网；仅在你点击“检查更新”时从 GitHub Releases 读取版本信息。应用更新前会自动备份数据库、校验 SHA-256，并完整保留 data 文件夹中的全部数据。" />
+                            <WrapPanel>
+                                <Button x:Name="CheckUpdateButton" Content="检查更新" Style="{StaticResource SoftAccentButton}"
+                                        Padding="13,5" Margin="0,0,8,6" Click="OnCheckUpdate" />
+                                <Button x:Name="InstallUpdateButton" Content="下载并更新" Style="{StaticResource PrimaryButton}"
+                                        Padding="14,5" Margin="0,0,8,6" Visibility="Collapsed" Click="OnInstallUpdate" />
+                                <Button x:Name="OpenReleaseButton" Content="前往下载页"
+                                        Padding="12,5" Margin="0,0,8,6" Visibility="Collapsed" Click="OnOpenReleasePage" />
+                            </WrapPanel>
+                            <TextBlock x:Name="UpdateStatusText" Style="{StaticResource Hint}" Margin="0,8,0,0"
+                                       Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
+                            <ProgressBar x:Name="UpdateProgressBar" Height="6" Margin="0,8,0,0" Minimum="0" Maximum="100"
+                                         Foreground="{DynamicResource BrandBrush}" Background="{DynamicResource LineBrush}"
+                                         BorderThickness="0" Visibility="Collapsed" />
+                            <Border x:Name="UpdateNotesPanel" Margin="0,12,0,0" Padding="12,10" CornerRadius="10"
+                                    Background="{DynamicResource CanvasBrush}" BorderBrush="{DynamicResource LineBrush}"
+                                    BorderThickness="1" Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock x:Name="UpdateNotesHeading" Text="更新内容" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                                    <TextBox x:Name="UpdateNotesBox" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="160"
+                                             VerticalScrollBarVisibility="Auto" Background="Transparent" BorderThickness="0"
+                                             Padding="0" FontSize="12.5" Foreground="{DynamicResource InkSecondaryBrush}" />
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Border>
                 </StackPanel>

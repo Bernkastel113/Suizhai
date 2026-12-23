@@ -202,7 +202,11 @@ internal sealed class UiaClient : IDisposable
             catch (Exception ex) when (ex is IOException or InvalidOperationException or ObjectDisposedException) { }
             try
             {
-                if (!p.HasExited && !p.WaitForExit(150)) p.Kill();
+                if (!p.HasExited && !p.WaitForExit(150))
+                {
+                    p.Kill();
+                    p.WaitForExit(1000);
+                }
             }
             catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or ObjectDisposedException) { }
             p.Dispose();

@@ -25,12 +25,14 @@ public partial class App : Application
     CaptureCoordinator? _capture;
     LibraryWindow? _libraryWindow;
     SearchPopup? _searchPopup;
+    string? _customDataArg;
     bool _startupCompleted;
     int _handlingCrash;
     int _crashCount;
 
     public static new App Current => (App)Application.Current;
     public bool IsExiting { get; private set; }
+    public bool IsApplyingUpdate { get; internal set; }
     public AppServices Services { get; private set; } = null!;
     public HotkeyManager Hotkeys { get; private set; } = null!;
     public NotesSyncService? NotesSync { get; private set; }
@@ -40,12 +42,24 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        // 单实例：已有实例在运行时，通知它打开摘录库，然后退出
+        var waitPidArg = Array.IndexOf(e.Args, "--wait-pid");
+        var waitPid = waitPidArg >= 0 && waitPidArg + 1 < e.Args.Length && int.TryParse(e.Args[waitPidArg + 1], out var parsedPid)
+            ? parsedPid : 0;
+        var updatedFromArg = Array.IndexOf(e.Args, "--updated-from");
+        Core.Update.AppVersion? updatedFrom = updatedFromArg >= 0 && updatedFromArg + 1 < e.Args.Length
+            && Core.Update.AppVersion.TryParse(e.Args[updatedFromArg + 1], out var parsedFrom)
+            ? parsedFrom : null;
+        var dataArgIdx = Array.IndexOf(e.Args, "--data");
+        if (dataArgIdx >= 0 && dataArgIdx + 1 < e.Args.Length) _customDataArg = Path.GetFullPath(e.Args[dataArgIdx + 1]);
+
+        // 单实例：已有实例在运行时，通知它打开摘录库，然后退出；更新重启时先等旧进程释放互斥锁
 #if DEBUG
         var isPreview = e.Args.Contains("--preview");
-        _instance = isPreview ? SingleInstance.TryAcquirePreview(DataBootstrap.ResolveDirectory(e.Args)) : SingleInstance.TryAcquire();
+        _instance = isPreview
+            ? SingleInstance.TryAcquirePreview(DataBootstrap.ResolveDirectory(e.Args))
+            : waitPid > 0 ? SingleInstance.TryAcquireAfterWait(waitPid) : SingleInstance.TryAcquire();
 #else
-        _instance = SingleInstance.TryAcquire();
+        _instance = waitPid > 0 ? SingleInstance.TryAcquireAfterWait(waitPid) : SingleInstance.TryAcquire();
 #endif
         if (_instance is null)
         {
@@ -119,6 +133,34 @@ public partial class App : Application
 
         _startupCompleted = true;
         Services.Log.Event("app", $"started version={typeof(App).Assembly.GetName().Version}");
+
+        if (!previewOnly)
+        {
+            var legacyUpdatesDir = Path.Combine(Services.DataDirectory, "updates");
+            var tempUpdatesDir = Update.UpdateService.DefaultUpdatesRoot;
+            SafeFireAndForget(Task.Run(async () =>
+            {
+                // 只清理早于 10 分钟的遗留下载目录，避免与刚启动就发起的新下载竞争
+                var minAge = TimeSpan.FromMinutes(10);
+                Core.Update.UpdatePackage.CleanupOldFiles(AppContext.BaseDirectory, tempUpdatesDir, minAge);
+                Core.Update.UpdatePackage.CleanupOldFiles(AppContext.BaseDirectory, legacyUpdatesDir, minAge);
+                if (waitPid > 0)
+                {
+                    int[] delays = [800, 1500, 2000, 2500, 3000];
+                    foreach (var delay in delays)
+                    {
+                        if (Core.Update.UpdatePackage.CleanupExecutableArtifacts(AppContext.BaseDirectory)) break;
+                        await Task.Delay(delay);
+                    }
+                }
+            }), "update-cleanup");
+            if (updatedFrom is { } fromVer)
+            {
+                var currentVer = Update.UpdateService.ReadCurrentVersion();
+                Services.Log.Event("update", $"completed from={fromVer} to={currentVer}");
+                _tray?.ShowTip($"随摘已更新至 v{currentVer}", $"已从 v{fromVer} 完成更新，原有数据全部保留。");
+            }
+        }
 
 #if DEBUG || PERF
         // 性能回归：--debug-perf 结果文件（见 App.Perf.cs）
@@ -323,13 +365,43 @@ public partial class App : Application
 
     public void ExitApp()
     {
+        if (IsApplyingUpdate)
+        {
+            MessageBox.Show("正在应用版本更新，请稍候片刻，完成后将自动重启。", "随摘 · 版本更新",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (!ConfirmExitWithUnsavedCheck()) return;
+        if (_libraryWindow is { IsVisible: true }) _libraryWindow.SaveLayout();
+        IsExiting = true;
+        Shutdown();
+    }
+
+    /// <summary>更新重启前复用与退出一致的未保存内容确认，避免丢失正在编辑的摘录。</summary>
+    internal bool ConfirmExitWithUnsavedCheck()
+    {
         if (_capture?.HasUnsavedContent == true)
         {
             WindowHelper.ForceForeground(_capture.QuickWindow);
-            if (MessageBox.Show(_capture.QuickWindow, "快速保存窗口里还有未保存的内容，确定退出吗？", "随摘",
-                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (MessageBox.Show(_capture.QuickWindow, "快速保存窗口里还有未保存的内容，确定继续吗？", "随摘",
+                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return false;
         }
-        if (_libraryWindow?.ConfirmDiscardChanges() == false) return;
+        return _libraryWindow?.ConfirmDiscardChanges() != false;
+    }
+
+    internal IReadOnlyList<string> BuildUpdateRelaunchArgs(string oldVersion)
+    {
+        var args = new List<string> { "--wait-pid", Environment.ProcessId.ToString(), "--updated-from", oldVersion };
+        if (_customDataArg is not null)
+        {
+            args.Add("--data");
+            args.Add(_customDataArg);
+        }
+        return args;
+    }
+
+    internal void BeginUpdateExit()
+    {
         if (_libraryWindow is { IsVisible: true }) _libraryWindow.SaveLayout();
         IsExiting = true;
         Shutdown();

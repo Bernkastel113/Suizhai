@@ -28,6 +28,33 @@ internal sealed class SingleInstance : IDisposable
     /// <summary>成为唯一实例时返回对象；已有实例在运行时通知它，返回 null。</summary>
     public static SingleInstance? TryAcquire() => TryAcquire(MutexName, ActivateEventName);
 
+    /// <summary>
+    /// 更新重启专用：先等待旧版本进程完全退出并释放单实例锁，避免新实例误把旧实例当成重复启动而直接退出。
+    /// </summary>
+    public static SingleInstance? TryAcquireAfterWait(int waitPid, int waitProcessMs = 15_000, int acquireRetryMs = 3_000)
+    {
+        if (waitPid > 0 && waitPid != Environment.ProcessId)
+        {
+            try
+            {
+                using var previous = System.Diagnostics.Process.GetProcessById(waitPid);
+                previous.WaitForExit(waitProcessMs);
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        }
+
+        var deadline = Environment.TickCount64 + acquireRetryMs;
+        while (true)
+        {
+            var mutex = new Mutex(true, MutexName, out var isFirst);
+            if (isFirst) return new SingleInstance(mutex, ActivateEventName);
+            mutex.Dispose();
+            if (Environment.TickCount64 >= deadline) break;
+            Thread.Sleep(100);
+        }
+        return TryAcquire();
+    }
+
 #if DEBUG
     /// <summary>同一个样例库只开一扇预览窗口，不同数据目录的预览可以并行。</summary>
     public static SingleInstance? TryAcquirePreview(string dataDirectory)
