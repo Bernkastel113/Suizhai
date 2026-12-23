@@ -62,8 +62,8 @@ public sealed class CaptureService(DiagnosticLog log) : IDisposable
     /// <summary>程序启动时预先拉起 UIA 辅助进程。</summary>
     public void WarmUp() => _uia.WarmUp();
 
-    /// <summary>只用 UIA 读当前焦点的选区，不发送按键、不碰剪贴板。读不到返回 null。</summary>
-    public Task<string?> ReadSelectionAsync(int timeoutMs) => _uia.RequestAsync("sel", 0, timeoutMs);
+    /// <summary>只用 UIA 读选区（优先焦点控件，必要时回退到鼠标点所在控件），不发送按键、不碰剪贴板。读不到返回 null。</summary>
+    public Task<string?> ReadSelectionAsync(int timeoutMs, int? x = null, int? y = null) => _uia.RequestAsync("sel", 0, timeoutMs, x, y);
 
     /// <param name="knownSelection">划词工具条已经预读到的选区。非浏览器时直接使用，省去复制剪贴板。</param>
     public async Task<CaptureResult> CaptureAsync(SourceWindow source, IReadOnlyList<int> heldKeys, string? knownSelection = null)

@@ -150,14 +150,16 @@ public partial class SelectionToolbar : Window
             append.ToolTip = _builtIconOnly ? $"追加到上条：{appendHint}" : appendHint;
         }
 
-        // 先移到目标显示器，让窗口按那块屏幕的缩放比例布局，再精确定位
-        SetWindowPos(Handle, IntPtr.Zero, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        // 先移到目标显示器，让窗口按那块屏幕的缩放比例布局，再精确定位并重新置顶
+        SetWindowPos(Handle, HWND_TOPMOST, x, y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
         BeginAnimation(OpacityProperty, null);
-        Opacity = 0;
+        // 基础 Opacity 始终为 1，动画结束后释放属性控制，避免动画被跳过或中断时窗口停在完全透明状态
+        Opacity = 1;
         if (!IsVisible) Show();
         UpdateLayout();
         PlaceNear(x, y);
-        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120)));
+        if (Animations.Enabled)
+            BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120)) { FillBehavior = FillBehavior.Stop });
 
         _lastActivity = DateTime.UtcNow;
         _timer.Start();
@@ -178,11 +180,20 @@ public partial class SelectionToolbar : Window
         if (top + h > work.Bottom) top = y - h - (int)(4 * scale);
         left = Math.Clamp(left, work.Left, Math.Max(work.Left, work.Right - w));
         top = Math.Clamp(top, work.Top, Math.Max(work.Top, work.Bottom - h));
-        SetWindowPos(Handle, IntPtr.Zero, left, top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        SetWindowPos(Handle, HWND_TOPMOST, left, top, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
     }
 
-    public bool ContainsPoint(int x, int y) =>
-        IsVisible && GetWindowRect(Handle, out var r) && x >= r.Left && x < r.Right && y >= r.Top && y < r.Bottom;
+    public bool ContainsPoint(int x, int y)
+    {
+        if (!IsVisible || !GetWindowRect(Handle, out var r)) return false;
+        // 外层有 10 逻辑像素的透明阴影留白，仅卡片可见区域算作命中浮条
+        var pad = (int)(10 * GetDpiForWindow(Handle) / 96.0);
+        var left = r.Right - r.Left > pad * 2 ? r.Left + pad : r.Left;
+        var right = r.Right - r.Left > pad * 2 ? r.Right - pad : r.Right;
+        var top = r.Bottom - r.Top > pad * 2 ? r.Top + pad : r.Top;
+        var bottom = r.Bottom - r.Top > pad * 2 ? r.Bottom - pad : r.Bottom;
+        return x >= left && x < right && y >= top && y < bottom;
+    }
 
     /// <summary>在工具条以外的地方按下鼠标时关闭。</summary>
     public void OnMouseDownAt(int x, int y)
@@ -249,7 +260,8 @@ public partial class SelectionToolbar : Window
         }
         var foreground = GetForegroundWindow();
         GetWindowThreadProcessId(foreground, out var pid);
-        if (Source is not null && foreground != Source.Hwnd && pid != Environment.ProcessId) HideNow();
+        if (Source is not null && foreground != Source.Hwnd && GetAncestor(foreground, GA_ROOTOWNER) != Source.Hwnd && pid != Environment.ProcessId)
+            HideNow();
     }
 
     void Invoke(ToolbarAction action, long? categoryId = null)

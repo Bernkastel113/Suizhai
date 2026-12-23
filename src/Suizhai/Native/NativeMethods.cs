@@ -75,9 +75,12 @@ internal static partial class NativeMethods
     public static partial uint GetDpiForWindow(IntPtr hwnd);
 
     [LibraryImport("user32.dll")]
+    public static partial int GetSystemMetrics(int index);
+
+    [LibraryImport("user32.dll")]
     public static partial int GetSystemMetricsForDpi(int index, uint dpi);
 
-    public const int SM_CXSIZEFRAME = 32, SM_CYSIZEFRAME = 33, SM_CXPADDEDBORDER = 92;
+    public const int SM_SWAPBUTTON = 23, SM_CXSIZEFRAME = 32, SM_CYSIZEFRAME = 33, SM_CXDOUBLECLK = 36, SM_CYDOUBLECLK = 37, SM_CXPADDEDBORDER = 92;
 
     // 自定义标题栏：让最大化按钮被系统当作真正的最大化按钮（Windows 11 悬停时弹出贴靠布局）
     public const int WM_NCHITTEST = 0x0084, WM_NCMOUSEMOVE = 0x00A0, WM_NCLBUTTONDOWN = 0x00A1, WM_NCLBUTTONUP = 0x00A2,
@@ -90,6 +93,7 @@ internal static partial class NativeMethods
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+    public static readonly IntPtr HWND_TOPMOST = new(-1);
     public const uint SWP_NOSIZE = 0x1, SWP_NOZORDER = 0x4, SWP_NOACTIVATE = 0x10;
 
     [LibraryImport("user32.dll")]
@@ -111,7 +115,7 @@ internal static partial class NativeMethods
 
     [LibraryImport("user32.dll")]
     public static partial IntPtr GetAncestor(IntPtr hwnd, uint flags);
-    public const uint GA_ROOT = 2;
+    public const uint GA_ROOT = 2, GA_ROOTOWNER = 3;
 
     [LibraryImport("user32.dll")]
     public static partial IntPtr MonitorFromPoint(POINT pt, uint flags);
@@ -129,10 +133,11 @@ internal static partial class NativeMethods
     // ---- 全局鼠标、键盘钩子 ----
     public const int WH_KEYBOARD_LL = 13, WH_MOUSE_LL = 14;
     public const int WM_KEYDOWN = 0x100, WM_SYSKEYDOWN = 0x104;
-    public const int WM_LBUTTONDOWN = 0x201, WM_LBUTTONUP = 0x202, WM_RBUTTONDOWN = 0x204, WM_MBUTTONDOWN = 0x207,
+    public const int WM_MOUSEMOVE = 0x200, WM_LBUTTONDOWN = 0x201, WM_LBUTTONUP = 0x202, WM_RBUTTONDOWN = 0x204, WM_MBUTTONDOWN = 0x207,
         WM_MOUSEWHEEL = 0x20A, WM_MOUSEHWHEEL = 0x20E;
     public const uint WM_QUIT = 0x12;
     public const uint LLKHF_INJECTED = 0x10;
+    public const int CURSOR_SHOWING = 0x00000001;
 
     public delegate IntPtr HookProc(int code, IntPtr wParam, IntPtr lParam);
 

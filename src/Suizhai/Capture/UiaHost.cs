@@ -5,7 +5,7 @@ using Interop.UIAutomationClient;
 
 namespace Suizhai.Capture;
 
-internal sealed record UiaRequest(string Op, long Hwnd);
+internal sealed record UiaRequest(string Op, long Hwnd, int? X = null, int? Y = null);
 internal sealed record UiaResponse(string? Text);
 
 /// <summary>
@@ -17,6 +17,7 @@ internal sealed record UiaResponse(string? Text);
 internal static class UiaHost
 {
     const int MaxChars = 1_100_000;
+    const int MaxAncestorDepth = 32;
 
     [DllImport("kernel32.dll")]
     static extern uint SetErrorMode(uint mode);
@@ -33,6 +34,8 @@ internal static class UiaHost
         var encoding = new UTF8Encoding(false);
         using var input = new StreamReader(Console.OpenStandardInput(), encoding);
         using var output = new StreamWriter(Console.OpenStandardOutput(), encoding) { AutoFlush = true };
+        // 先发出就绪信号，让主进程把单文件冷启动耗时与单次 UIA 查询超时区分开，避免冷启动超时死循环
+        output.WriteLine(JsonSerializer.Serialize(new UiaResponse("ready")));
         while (input.ReadLine() is { } line)
         {
             string? text = null;
@@ -42,7 +45,7 @@ internal static class UiaHost
                 text = request?.Op switch
                 {
                     "ping" => "pong",
-                    "sel" => ReadSelection(uia, ownerPid),
+                    "sel" => ReadSelection(uia, ownerPid, request.X, request.Y),
                     "url" => ReadBrowserUrl(uia, new IntPtr(request.Hwnd)),
                     _ => null,
                 };
@@ -56,32 +59,70 @@ internal static class UiaHost
         }
     }
 
-    /// <summary>读取焦点控件（或其上层）的文字选区。读不到返回 null，没有选区返回空串。</summary>
-    static string? ReadSelection(IUIAutomation uia, int ownerPid)
+    /// <summary>
+    /// 读取选区文字：先查焦点控件及其祖先，若无非空选区且给出了鼠标坐标，则再查鼠标位置控件及其祖先
+    /// （聊天/网页应用里键盘焦点常留在底部输入框，而用户在上方消息区划词）。
+    /// </summary>
+    static string? ReadSelection(IUIAutomation uia, int ownerPid, int? x, int? y)
     {
-        var element = uia.GetFocusedElement();
+        string? focusedResult = null;
+        try
+        {
+            focusedResult = ReadSelectionFromElement(uia, uia.GetFocusedElement(), ownerPid);
+            if (!string.IsNullOrWhiteSpace(focusedResult)) return focusedResult;
+        }
+        catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException
+            or UnauthorizedAccessException or NotImplementedException)
+        {
+        }
+
+        if (x is { } px && y is { } py)
+        {
+            try
+            {
+                var pointResult = ReadSelectionFromElement(uia, uia.ElementFromPoint(new tagPOINT { x = px, y = py }), ownerPid);
+                if (!string.IsNullOrWhiteSpace(pointResult)) return pointResult;
+                focusedResult ??= pointResult;
+            }
+            catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException
+                or UnauthorizedAccessException or NotImplementedException)
+            {
+            }
+        }
+        return focusedResult;
+    }
+
+    /// <summary>沿同进程祖先链查找带非空选区的 TextPattern；遇到空选区控件时不提前截断，继续向上查找文档容器。</summary>
+    static string? ReadSelectionFromElement(IUIAutomation uia, IUIAutomationElement? element, int ownerPid)
+    {
         if (element is null) return null;
         var pid = element.CurrentProcessId;
         if (pid == ownerPid || pid == Environment.ProcessId) return null;
 
         var walker = uia.ControlViewWalker;
-        for (var depth = 0; element is not null && depth < 8; depth++)
+        string? emptyFallback = null;
+        for (var depth = 0; element is not null && depth < MaxAncestorDepth; depth++)
         {
-            if (element.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId) is IUIAutomationTextPattern pattern)
+            if (element.CurrentProcessId != pid) break;
+            if (element.GetCurrentPattern(UIA_PatternIds.UIA_TextPatternId) is IUIAutomationTextPattern pattern
+                && pattern.SupportedTextSelection != SupportedTextSelection.SupportedTextSelection_None)
             {
-                if (pattern.SupportedTextSelection == SupportedTextSelection.SupportedTextSelection_None) return null;
                 var ranges = pattern.GetSelection();
-                if (ranges is null) return "";
-                var parts = new List<string>();
-                for (var i = 0; i < ranges.Length; i++)
+                if (ranges is not null)
                 {
-                    if (ranges.GetElement(i)?.GetText(MaxChars) is { } chunk) parts.Add(chunk);
+                    var parts = new List<string>();
+                    for (var i = 0; i < ranges.Length; i++)
+                    {
+                        if (ranges.GetElement(i)?.GetText(MaxChars) is { } chunk) parts.Add(chunk);
+                    }
+                    var text = string.Join("\n", parts);
+                    if (!string.IsNullOrWhiteSpace(text)) return text;
                 }
-                return string.Join("\n", parts);
+                emptyFallback ??= "";
             }
             element = walker.GetParentElement(element);
         }
-        return null;
+        return emptyFallback;
     }
 
     /// <summary>尝试读取浏览器地址栏。不保证所有浏览器都能读到。</summary>
